@@ -122,6 +122,12 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContent { App() }
         holdFirstFrame()
+        // Speed-test aid: notes in the log when the main thread was slow to pick up a small job.
+        val h = android.os.Handler(mainLooper)
+        for (i in 1..30) {
+            val due = android.os.SystemClock.uptimeMillis() + i * 100L
+            h.postAtTime({ val late = android.os.SystemClock.uptimeMillis() - due; if (late > 50) Timing.log("main thread $late ms late") }, due)
+        }
     }
 
     /**
@@ -133,8 +139,10 @@ class MainActivity : FragmentActivity() {
         val start = android.os.SystemClock.uptimeMillis()
         val content = findViewById<android.view.View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            var n = 0
             override fun onPreDraw(): Boolean {
                 val go = vm.albums.value != null || android.os.SystemClock.uptimeMillis() - start > 700
+                if (n++ < 40) Timing.log("pre-draw $n, albums ready ${vm.albums.value != null}")
                 if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
                 // A held frame is not retried by itself on every Android version, so ask for the next one.
                 else content.postOnAnimation { content.requestLayout() }
