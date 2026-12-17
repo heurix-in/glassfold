@@ -1,0 +1,182 @@
+New build: Gallery X APK from 0b4ad68
+Old build: Gallery X 2.1 APK (from 8af98c9), kept for the speed test
+Emulator: Android 12, screen 320x640
+Putting the test photos on the emulator
+  photos Android knows about: 6060
+  photos Android knows about: 7676
+  photos Android knows about: 7718
+
+=== old-2.1 ===
+  open #1 log:
+    Displayed com.heurix.glassfold/.MainActivity: +247ms
+  open #2 log:
+    Displayed com.heurix.glassfold/.MainActivity: +215ms
+  open #3 log:
+    Displayed com.heurix.glassfold/.MainActivity: +186ms
+  open #1: folders first seen in the screenshot taken at 2074 ms (last screenshot without them: 1779 ms)
+  open #2: folders first seen in the screenshot taken at 2371 ms (last screenshot without them: 1868 ms)
+  open #3: folders first seen in the screenshot taken at 2055 ms (last screenshot without them: 1855 ms)
+  scroll round 1 (pictures loading for the first time):
+    Total frames rendered: 671
+    Janky frames: 667 (99.40%)
+    Janky frames (legacy): 671 (100.00%)
+    50th percentile: 40ms
+    90th percentile: 57ms
+    95th percentile: 61ms
+    99th percentile: 73ms
+    Number Slow UI thread: 369
+    Number Slow bitmap uploads: 0
+  scroll round 2 (second pass):
+    Total frames rendered: 690
+    Janky frames: 675 (97.83%)
+    Janky frames (legacy): 687 (99.57%)
+    50th percentile: 34ms
+    90th percentile: 48ms
+    95th percentile: 57ms
+    99th percentile: 65ms
+    Number Slow UI thread: 335
+    Number Slow bitmap uploads: 0
+  round1: last 120 frames: app thread median 14.6 ms (90% under 25.4 ms), drawing median 24.0 ms (90% under 34.5 ms)
+  round2: last 120 frames: app thread median 13.7 ms (90% under 23.6 ms), drawing median 24.0 ms (90% under 34.2 ms)
+
+=== new ===
+  main thread 0.6 s after opening:
+    "main" prio=5 tid=1 Native
+      | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72f95578 self=0x726be43357b0
+      | sysTid=3439 nice=-10 cgrp=top-app sched=0/0 handle=0x726d1f58f4f8
+      | state=S schedstat=( 60063651 24027022 104 ) utm=4 stm=1 core=0 HZ=100
+      | stack=0x7ffc200f8000-0x7ffc200fa000 stackSize=8188KB
+      | held mutexes=
+      native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+      native: #01 pc 000000000005f422  /apex/com.android.runtime/lib64/bionic/libc.so (__futex_wait_ex(void volatile*, bool, int, bool, timespec const*)+146)
+      native: #02 pc 00000000000c68e2  /apex/com.android.runtime/lib64/bionic/libc.so (pthread_cond_wait+50)
+      native: #03 pc 000000000005cf2e  /system/lib64/libc++.so (std::__1::condition_variable::wait(std::__1::unique_lock<std::__1::mutex>&)+14)
+      native: #04 pc 000000000005f99a  /system/lib64/libc++.so (std::__1::__assoc_sub_state::copy()+90)
+      native: #05 pc 000000000005fc35  /system/lib64/libc++.so (std::__1::future<void>::get()+21)
+      native: #06 pc 0000000000652002  /system/lib64/libhwui.so (android::uirenderer::renderthread::RenderProxy::setStopped(bool)+322)
+      at android.graphics.HardwareRenderer.nSetStopped(Native method)
+      at android.graphics.HardwareRenderer.setStopped(HardwareRenderer.java:498)
+      at android.view.ViewRootImpl.performDraw(ViewRootImpl.java:4183)
+      at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:3309)
+      at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:2126)
+      at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:8658)
+      at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1037)
+      at android.view.Choreographer.doCallbacks(Choreographer.java:845)
+      at android.view.Choreographer.doFrame(Choreographer.java:780)
+      at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1022)
+      at android.os.Handler.handleCallback(Handler.java:938)
+      at android.os.Handler.dispatchMessage(Handler.java:99)
+      at android.os.Looper.loopOnce(Looper.java:201)
+      at android.os.Looper.loop(Looper.java:288)
+      at android.app.ActivityThread.main(ActivityThread.java:7839)
+      at java.lang.reflect.Method.invoke(Native method)
+      at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+      at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+  open #1 log:
+    GalleryX: pre-draw 1, albums ready false | 50 ms after app start
+    GalleryX: launch cache: 103 albums | 50 ms after app start
+    GalleryX: albums on screen: 103 | 151 ms after app start
+    GalleryX: pre-draw 2, albums ready true | 174 ms after app start
+    GalleryX: main thread 1561 ms late | 1697 ms after app start
+    GalleryX: full scan: 103 albums, 7718 items, took 1650 ms | 1697 ms after app start
+    GalleryX: albums on screen: 103 | 1697 ms after app start
+    GalleryX: main thread 1465 ms late | 1701 ms after app start
+    GalleryX: main thread 1365 ms late | 1701 ms after app start
+    GalleryX: main thread 1266 ms late | 1702 ms after app start
+    GalleryX: main thread 1166 ms late | 1702 ms after app start
+    GalleryX: main thread 1066 ms late | 1702 ms after app start
+    GalleryX: main thread 966 ms late | 1702 ms after app start
+    GalleryX: main thread 866 ms late | 1702 ms after app start
+    GalleryX: main thread 766 ms late | 1702 ms after app start
+    GalleryX: main thread 666 ms late | 1702 ms after app start
+    GalleryX: main thread 566 ms late | 1702 ms after app start
+    GalleryX: main thread 466 ms late | 1702 ms after app start
+    GalleryX: main thread 366 ms late | 1702 ms after app start
+    GalleryX: main thread 266 ms late | 1702 ms after app start
+    GalleryX: main thread 166 ms late | 1702 ms after app start
+    GalleryX: main thread 66 ms late | 1702 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s726ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s726ms
+    GalleryX: main thread 232 ms late | 2068 ms after app start
+    GalleryX: main thread 132 ms late | 2068 ms after app start
+    GalleryX: main thread 60 ms late | 2096 ms after app start
+  open #2 log:
+    GalleryX: pre-draw 1, albums ready false | 45 ms after app start
+    GalleryX: launch cache: 103 albums | 100 ms after app start
+    GalleryX: pre-draw 2, albums ready false | 102 ms after app start
+    GalleryX: pre-draw 3, albums ready true | 108 ms after app start
+    GalleryX: albums on screen: 103 | 1484 ms after app start
+    GalleryX: main thread 1367 ms late | 1495 ms after app start
+    GalleryX: full scan: 103 albums, 7718 items, took 1456 ms | 1495 ms after app start
+    GalleryX: main thread 1268 ms late | 1495 ms after app start
+    GalleryX: main thread 1168 ms late | 1495 ms after app start
+    GalleryX: main thread 1068 ms late | 1495 ms after app start
+    GalleryX: main thread 968 ms late | 1495 ms after app start
+    GalleryX: main thread 869 ms late | 1496 ms after app start
+    GalleryX: main thread 769 ms late | 1496 ms after app start
+    GalleryX: main thread 669 ms late | 1496 ms after app start
+    GalleryX: main thread 569 ms late | 1496 ms after app start
+    GalleryX: main thread 469 ms late | 1496 ms after app start
+    GalleryX: main thread 369 ms late | 1496 ms after app start
+    GalleryX: main thread 269 ms late | 1496 ms after app start
+    GalleryX: main thread 169 ms late | 1496 ms after app start
+    GalleryX: main thread 69 ms late | 1496 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s514ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s515ms
+    GalleryX: main thread 304 ms late | 1831 ms after app start
+    GalleryX: main thread 204 ms late | 1831 ms after app start
+    GalleryX: main thread 132 ms late | 1859 ms after app start
+  open #3 log:
+    GalleryX: pre-draw 1, albums ready false | 68 ms after app start
+    GalleryX: launch cache: 103 albums | 68 ms after app start
+    GalleryX: albums on screen: 103 | 118 ms after app start
+    GalleryX: pre-draw 2, albums ready true | 151 ms after app start
+    GalleryX: albums on screen: 103 | 1544 ms after app start
+    GalleryX: full scan: 103 albums, 7718 items, took 1486 ms | 1545 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s561ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s561ms
+    GalleryX: main thread 1398 ms late | 1547 ms after app start
+    GalleryX: main thread 1299 ms late | 1548 ms after app start
+    GalleryX: main thread 1199 ms late | 1548 ms after app start
+    GalleryX: main thread 1099 ms late | 1548 ms after app start
+    GalleryX: main thread 999 ms late | 1548 ms after app start
+    GalleryX: main thread 899 ms late | 1548 ms after app start
+    GalleryX: main thread 799 ms late | 1548 ms after app start
+    GalleryX: main thread 699 ms late | 1548 ms after app start
+    GalleryX: main thread 599 ms late | 1548 ms after app start
+    GalleryX: main thread 499 ms late | 1548 ms after app start
+    GalleryX: main thread 399 ms late | 1548 ms after app start
+    GalleryX: main thread 299 ms late | 1548 ms after app start
+    GalleryX: main thread 199 ms late | 1548 ms after app start
+    GalleryX: main thread 99 ms late | 1548 ms after app start
+    GalleryX: main thread 57 ms late | 1606 ms after app start
+    GalleryX: main thread 280 ms late | 1929 ms after app start
+    GalleryX: main thread 180 ms late | 1929 ms after app start
+    GalleryX: main thread 124 ms late | 1973 ms after app start
+  open #1: folders first seen in the screenshot taken at 2324 ms (last screenshot without them: 2001 ms)
+  open #2: folders first seen in the screenshot taken at 2103 ms (last screenshot without them: 1879 ms)
+  open #3: folders first seen in the screenshot taken at 2244 ms (last screenshot without them: 1820 ms)
+  scroll round 1 (pictures loading for the first time):
+    Total frames rendered: 776
+    Janky frames: 765 (98.58%)
+    Janky frames (legacy): 773 (99.61%)
+    50th percentile: 32ms
+    90th percentile: 48ms
+    95th percentile: 48ms
+    99th percentile: 61ms
+    Number Slow UI thread: 363
+    Number Slow bitmap uploads: 0
+  scroll round 2 (second pass):
+    Total frames rendered: 773
+    Janky frames: 743 (96.12%)
+    Janky frames (legacy): 770 (99.61%)
+    50th percentile: 32ms
+    90th percentile: 48ms
+    95th percentile: 48ms
+    99th percentile: 53ms
+    Number Slow UI thread: 246
+    Number Slow bitmap uploads: 0
+  round1: last 120 frames: app thread median 6.6 ms (90% under 16.4 ms), drawing median 25.5 ms (90% under 32.7 ms)
+  round2: last 120 frames: app thread median 5.6 ms (90% under 16.3 ms), drawing median 25.6 ms (90% under 32.9 ms)
+
+done
