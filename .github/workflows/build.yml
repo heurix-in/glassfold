@@ -1,4 +1,4 @@
-name: Build Glassfold APK
+name: Build Gallery X APK
 
 on:
   push:
@@ -42,26 +42,26 @@ jobs:
             exit 1
           fi
           echo "OK: no INTERNET permission. The app cannot send data off the phone."
-          cp "$APK" Glassfold.apk
+          cp "$APK" GalleryX.apk
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: Glassfold-apk
+          name: GalleryX-apk
           path: |
-            Glassfold.apk
+            GalleryX.apk
             permissions.txt
 
       - name: Publish the APK to the "apk" branch
         if: success()
         shell: bash
         run: |
-          mkdir out && cp Glassfold.apk permissions.txt out/
+          mkdir out && cp GalleryX.apk permissions.txt out/
           cd out
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add . && git commit -qm "Glassfold APK from ${GITHUB_SHA::7}"
+          git add . && git commit -qm "Gallery X APK from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
 
       - name: Publish the build log on failure

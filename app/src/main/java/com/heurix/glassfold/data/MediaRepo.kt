@@ -227,7 +227,7 @@ object MediaRepo {
 
     /** Android only lets apps add pictures under DCIM/ or Pictures/ (and videos also under Movies/). */
     fun allowedPath(path: String, video: Boolean): String {
-        val clean = path.trim('/').ifEmpty { "Pictures/Glassfold" }
+        val clean = path.trim('/').ifEmpty { "Pictures/Gallery X" }
         val top = clean.substringBefore('/')
         val ok = top.equals("DCIM", true) || top.equals("Pictures", true) ||
             (video && top.equals("Movies", true))

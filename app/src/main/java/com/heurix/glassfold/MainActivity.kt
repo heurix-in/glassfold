@@ -581,7 +581,7 @@ private fun NoAccess(onAllow: () -> Unit, onSettings: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "Glassfold needs to see your photos and videos to show them as albums. Nothing leaves your phone.",
+            "Gallery X needs to see your photos and videos to show them as albums. Nothing leaves your phone.",
             style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = Muted, textAlign = TextAlign.Center),
         )
         Spacer(Modifier.height(26.dp))
