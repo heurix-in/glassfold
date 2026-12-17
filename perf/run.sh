@@ -71,44 +71,36 @@ measure() {
   adb shell am force-stop $PKG
   sleep 2
 
-  # Opening again, like the user does every day: screenshots straight after the tap.
-  adb shell am start -n $ACT >/dev/null
-  local t0=$(now)
-  sleep 0.3
-  adb exec-out screencap -p > $R/$L-1-open-a.png; local a=$(( $(now) - t0 ))
-  adb exec-out screencap -p > $R/$L-1-open-b.png; local b=$(( $(now) - t0 ))
-  adb exec-out screencap -p > $R/$L-1-open-c.png; local c=$(( $(now) - t0 ))
-  sleep 1
-  adb exec-out screencap -p > $R/$L-1-open-d.png; local d=$(( $(now) - t0 ))
-  log "  screenshots after opening taken at about ${a} ms, ${b} ms, ${c} ms, ${d} ms"
-
-  # Opening again, timed by reading the screen until the album count shows.
+  # Opening again, like the user does every day: a burst of screenshots straight after the tap, three times.
+  mkdir -p $R/frames
   for run in 1 2 3; do
-    adb shell am force-stop $PKG; sleep 2
+    adb shell am force-stop $PKG; sleep 3
     adb logcat -c
     adb shell am start -n $ACT >/dev/null
-    local s=$(now) first="" shown="" seen_empty=no
-    for i in $(seq 1 40); do
-      local tx=$(header_text)
-      [ -z "$first" ] && [ -n "$tx" ] && first="$tx"
-      case "$tx" in *'"0 albums'*) seen_empty=yes ;; esac
-      if echo "$tx" | grep -q 'text="[1-9]'; then shown=$(( $(now) - s )); break; fi
+    local t0=$(now)
+    for f in $(seq -w 1 14); do
+      adb exec-out screencap -p > $R/frames/tmp.png
+      mv $R/frames/tmp.png "$R/frames/$L-run$run-f$f-$(( $(now) - t0 ))ms.png"
     done
-    local fd=$(adb logcat -d | grep -o "Fully drawn $PKG[^ ]* *+[0-9a-z]*" | head -1)
-    log "  open #$run: albums readable after ${shown:-?} ms (screen read every ~1 s) | showed \"0 albums\" first: $seen_empty | $first ${fd:+| $fd}"
+    sleep 4
+    log "  open #$run log:"
+    adb logcat -d | grep -E "GalleryX|Displayed $PKG|Fully drawn $PKG" | sed -E 's/^.*(GalleryX|Displayed|Fully drawn)/\1/' | sed 's/^/    /' | tee -a $R/summary.txt
   done
+  python3 perf/analyze.py $L | tee -a $R/summary.txt
 
   # Scrolling: wait for the full scan, then fling down and up, twice.
-  sleep 12
+  sleep 10
   for round in 1 2; do
     adb shell dumpsys gfxinfo $PKG reset >/dev/null
     for i in $(seq 1 12); do adb shell input swipe $X $((H * 78 / 100)) $X $((H * 28 / 100)) 120; sleep 0.45; done
     [ $round = 1 ] && adb exec-out screencap -p > $R/$L-2-scrolled.png
     for i in $(seq 1 12); do adb shell input swipe $X $((H * 28 / 100)) $X $((H * 78 / 100)) 120; sleep 0.45; done
+    adb shell dumpsys gfxinfo $PKG framestats > $R/$L-framestats-round$round.txt
     adb shell dumpsys gfxinfo $PKG > $R/$L-gfx-$round.txt
     log "  scroll round $round ($([ $round = 1 ] && echo 'pictures loading for the first time' || echo 'second pass')):"
     gfx_summary $R/$L-gfx-$round.txt | tee -a $R/summary.txt
   done
+  python3 perf/analyze.py $L | grep "frames: app thread" | tee -a $R/summary.txt
   adb exec-out screencap -p > $R/$L-3-top.png
 }
 
