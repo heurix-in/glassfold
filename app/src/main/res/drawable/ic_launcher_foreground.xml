@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- back plate with tab -->
+    <path android:pathData="M26,36 Q26,32 30,32 L44,32 C47,32 48,33 50,35 C52,37 53,37.5 56,37.5 L78,37.5 Q82,37.5 82,41.5 L82,76 Q82,80 78,80 L30,80 Q26,80 26,76 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="26" android:startY="32" android:endX="82" android:endY="80">
+                <item android:offset="0" android:color="#FFF2B38A"/>
+                <item android:offset="0.55" android:color="#FFC96A8E"/>
+                <item android:offset="1" android:color="#FF4A2747"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- photo cards -->
+    <path android:fillColor="#FFE9E4F7" android:pathData="M33,40 Q33,37.5 35.5,37.5 L72.5,37.5 Q75,37.5 75,40 L75,60 L33,60 Z"/>
+    <path android:fillColor="#FF7C5CC4" android:pathData="M31,44 Q31,41.5 33.5,41.5 L74.5,41.5 Q77,41.5 77,44 L77,62 L31,62 Z"/>
+    <!-- glass front -->
+    <path android:pathData="M26,53 Q26,50 29,50 L48,50 C50,50 51,49.5 52,48.5 C53,47.5 54,47 56,47 L79,47 Q82,47 82,50 L82,76 Q82,80 78,80 L30,80 Q26,80 26,76 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="26" android:startY="47" android:endX="70" android:endY="80">
+                <item android:offset="0" android:color="#F2FFFFFF"/>
+                <item android:offset="1" android:color="#E6F3E4EE"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- button -->
+    <path android:fillColor="#FF151417" android:pathData="M68,68 Q68,65 71,65 L75,65 Q78,65 78,68 L78,72 Q78,75 75,75 L71,75 Q68,75 68,72 Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round" android:pathData="M73,67.6 L73,72.4 M70.6,70 L75.4,70"/>
+</vector>
