@@ -76,6 +76,19 @@ measure() {
   for run in 1 2 3; do
     adb shell am force-stop $PKG; sleep 3
     adb logcat -c
+    if [ $run = 1 ] && [ "$L" = new ]; then
+      # Where is the app's main thread during the first-frame stall? Dump its stack 0.6 s in.
+      adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+      adb shell rm -f /data/anr/trace_* 2>/dev/null
+      adb shell am start -n $ACT >/dev/null
+      sleep 0.6
+      adb shell 'kill -3 $(pidof com.heurix.glassfold)'
+      sleep 3
+      adb shell 'cat $(ls -t /data/anr/trace_* | head -1)' > $R/stack-new.txt 2>&1
+      log "  main thread 0.6 s after opening:"
+      awk '/^"main"/{p=1} p&&/^$/{exit} p' $R/stack-new.txt | head -45 | sed 's/^/    /' | tee -a $R/summary.txt
+      adb shell am force-stop $PKG; sleep 3; adb logcat -c
+    fi
     adb shell am start -n $ACT >/dev/null
     local t0=$(now)
     for f in $(seq -w 1 14); do
