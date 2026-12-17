@@ -16,6 +16,11 @@ import coil.request.Options
 import coil.size.Dimension
 
 class GalleryApp : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        com.heurix.glassfold.data.AlbumCache.prefetch(this)
+    }
+
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
             .components {

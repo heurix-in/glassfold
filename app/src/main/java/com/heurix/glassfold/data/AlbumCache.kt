@@ -20,7 +20,26 @@ object AlbumCache {
 
     class Snapshot(val albums: List<Album>, val tints: Map<Long, Int>)
 
+    @Volatile private var early: Snapshot? = null
+    private var ready: java.util.concurrent.CountDownLatch? = null
+
+    /** Starts reading the file on a background thread as the app process starts, before any screen exists. */
+    fun prefetch(ctx: Context) {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        ready = latch
+        Thread({ early = readNow(ctx); latch.countDown() }, "album-cache").start()
+    }
+
     suspend fun read(ctx: Context): Snapshot? = withContext(Dispatchers.IO) {
+        val latch = ready
+        if (latch != null) {
+            ready = null
+            latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+            early.also { early = null } ?: readNow(ctx)
+        } else readNow(ctx)
+    }
+
+    private fun readNow(ctx: Context): Snapshot? =
         runCatching {
             val f = File(ctx.filesDir, FILE)
             if (!f.exists()) return@runCatching null
@@ -73,7 +92,6 @@ object AlbumCache {
             }
             Snapshot(albums, tints)
         }.getOrNull()
-    }
 
     /** Saves the folder albums (not Favourites or the bin). [tintOf] gives each album's glass colour if known. */
     suspend fun write(ctx: Context, albums: List<Album>, tintOf: (Album) -> Int?) = withContext(Dispatchers.IO) {
