@@ -92,6 +92,14 @@ fun GlossButton(size: Dp, style: ButtonStyle, onClick: () -> Unit, modifier: Mod
 
 private val dayTime = SimpleDateFormat("d MMM, H:mm", Locale.getDefault())
 private val weekday = SimpleDateFormat("EEE d MMM", Locale.getDefault())
+private val dayOnly = SimpleDateFormat("d MMM", Locale.getDefault())
+private val fullDate = SimpleDateFormat("EEE d MMM yyyy, H:mm", Locale.getDefault())
+
+fun shortDay(item: MediaItem): String = dayOnly.format(Date(item.dateMs))
+fun fullStamp(item: MediaItem): String = fullDate.format(Date(item.dateMs))
+
+/** Perceived brightness of a colour, 0 (black) to 1 (white). */
+fun lum(c: Color): Float = 0.299f * c.red + 0.587f * c.green + 0.114f * c.blue
 
 fun cardTitle(item: MediaItem): String = dayTime.format(Date(item.dateMs))
 fun shortDate(ms: Long): String = weekday.format(Date(ms))

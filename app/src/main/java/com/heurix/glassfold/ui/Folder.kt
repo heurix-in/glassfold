@@ -59,6 +59,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,10 +78,10 @@ import kotlin.math.roundToInt
 
 /** Where each card sits when the folder is fanned open: x, y (design units) and rotation. */
 private val FAN = arrayOf(
-    floatArrayOf(8f, -118f, 3f),
-    floatArrayOf(-70f, -92f, -8f),
-    floatArrayOf(82f, -84f, 10f),
-    floatArrayOf(-118f, -58f, -15f),
+    floatArrayOf(4f, -56f, 2f),
+    floatArrayOf(-24f, -38f, -6f),
+    floatArrayOf(26f, -32f, 7f),
+    floatArrayOf(-14f, -16f, -3f),
 )
 
 private val CardSpring = spring<Float>(dampingRatio = 0.62f, stiffness = 240f)
@@ -100,7 +102,9 @@ fun AlbumFolder(
     val ctx = LocalContext.current
     val cover = album.items.firstOrNull()
     val look by produceState(Looks.cached(cover?.uri), cover?.uri) { value = Looks.of(ctx, cover?.uri) }
-    val dark = look?.dark == true && !locked
+    // Darker and mid-tone covers get dark glass with white text; light covers get pale glass with dark text.
+    val dark = !locked && (look?.let { lum(it.color) < 0.45f } ?: false)
+    val textLight = dark
     val tint = look?.color ?: Color(0xFFE4E2E8)
     val fanned = open && !locked
 
@@ -127,6 +131,12 @@ fun AlbumFolder(
         val density = LocalDensity.current
         val uPx = with(density) { u.toPx() }
         fun sp(v: Float) = with(density) { (u * v).toSp() }
+        // Text and button keep a readable size even when the folder is small.
+        val nameSize = with(density) { (u * 21f).coerceIn(15.dp, 21.dp).toSp() }
+        val countSize = with(density) { (u * 14f).coerceIn(12.dp, 14.dp).toSp() }
+        val btn = (u * 48f).coerceIn(34.dp, 48.dp)
+        val pad = (u * 22f).coerceIn(12.dp, 22.dp)
+        val compact = maxWidth < 260.dp
 
         // ---------- back plate ----------
         Box(
@@ -161,6 +171,7 @@ fun AlbumFolder(
                     u = u,
                     uPx = uPx,
                     sp = ::sp,
+                    compact = compact,
                     onClick = { if (fanned) onCard(k) else onTap() },
                     modifier = Modifier.zIndex((10 - k).toFloat()),
                 )
@@ -218,53 +229,56 @@ fun AlbumFolder(
                 )
             )
 
-            if (dark) {
-                Column(
-                    Modifier.align(Alignment.TopEnd).padding(end = u * 24, top = u * 40),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    Text(
-                        album.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = sp(20f), letterSpacing = sp(-0.3f), textAlign = TextAlign.End),
+            // Bottom scrim so the name and count always read, whatever the photo behind.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(u * 110).background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            if (textLight) Color.Black.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.62f),
+                        )
                     )
-                    Spacer(Modifier.height(u * 3))
-                    Text(
-                        cover?.let { shortDate(it.dateMs) } ?: "", color = Color.White.copy(alpha = 0.55f),
-                        style = TextStyle(fontFamily = Mono, fontSize = sp(11.5f)),
-                    )
-                }
-            } else {
-                Column(Modifier.align(Alignment.BottomStart).padding(start = u * 24, bottom = u * 20, end = u * 90)) {
-                    Text(
-                        album.name, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = sp(20f), letterSpacing = sp(-0.3f)),
-                    )
-                    Spacer(Modifier.height(u * 3))
-                    Text(
-                        if (locked) "Locked" else "${album.items.size} item${if (album.items.size == 1) "" else "s"}",
-                        color = Muted, style = TextStyle(fontFamily = Mono, fontSize = sp(11.5f)),
-                    )
-                }
-                val style = if (locked || album.isCamera) ButtonStyle.Dark else ButtonStyle.Light
-                GlossButton(
-                    size = u * 50, style = style, onClick = onButton,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = u * 18, bottom = u * 16).size(u * 50),
-                ) {
-                    Icon(
-                        imageVector = when {
-                            locked -> Icons.Rounded.Lock
-                            album.isCamera -> Icons.Rounded.Add
-                            else -> Icons.Rounded.LockOpen
-                        },
-                        contentDescription = when {
-                            locked -> "Unlock album"
-                            album.isCamera -> "Add photos"
-                            else -> "Lock album"
-                        },
-                        tint = if (style == ButtonStyle.Dark) Color.White else Ink,
-                        modifier = Modifier.size(u * 21),
-                    )
-                }
+                )
+            )
+            val textColor = if (textLight) Color.White else Ink
+            val shadow = Shadow(
+                color = if (textLight) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.8f),
+                offset = Offset(0f, 1f), blurRadius = 6f,
+            )
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .padding(start = pad, end = pad, bottom = pad * 0.8f),
+            ) {
+                Text(
+                    album.name, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = nameSize, letterSpacing = (-0.2).sp, shadow = shadow),
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    if (locked) "Locked" else "${album.items.size} item${if (album.items.size == 1) "" else "s"}",
+                    color = textColor.copy(alpha = 0.85f), maxLines = 1,
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = countSize, shadow = shadow),
+                )
+            }
+            val style = if (locked || album.isCamera) ButtonStyle.Dark else ButtonStyle.Light
+            GlossButton(
+                size = btn, style = style, onClick = onButton,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = u * 14, end = u * 14).size(btn),
+            ) {
+                Icon(
+                    imageVector = when {
+                        locked -> Icons.Rounded.Lock
+                        album.isCamera -> Icons.Rounded.Add
+                        else -> Icons.Rounded.LockOpen
+                    },
+                    contentDescription = when {
+                        locked -> "Unlock album"
+                        album.isCamera -> "Add photos"
+                        else -> "Lock album"
+                    },
+                    tint = if (style == ButtonStyle.Dark) Color.White else Ink,
+                    modifier = Modifier.size(btn * 0.46f),
+                )
             }
         }
     }
@@ -280,6 +294,7 @@ private fun FanCard(
     u: Dp,
     uPx: Float,
     sp: (Float) -> androidx.compose.ui.unit.TextUnit,
+    compact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -319,19 +334,29 @@ private fun FanCard(
         )
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.4f), 0.36f to Color.Transparent)
+                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f), 0.42f to Color.Black.copy(alpha = 0.12f), 0.6f to Color.Transparent)
             )
         )
-        Text(
-            cardTitle(item), color = Color.White, maxLines = 1,
-            style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = sp(14f), letterSpacing = sp(-0.1f)),
-            modifier = Modifier.padding(start = u * 13, top = u * 10),
-        )
-        Text(
-            cardMeta(item), color = Color.White.copy(alpha = 0.82f), maxLines = 1,
-            style = TextStyle(fontFamily = Mono, fontSize = sp(10f)),
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = u * 13, top = u * 13),
-        )
+        val capShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 4f)
+        val titleSize = with(LocalDensity.current) { (u * 14f).coerceIn(11.dp, 14.dp).toSp() }
+        if (compact) {
+            Text(
+                shortDay(item), color = Color.White, maxLines = 1,
+                style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = titleSize, shadow = capShadow),
+                modifier = Modifier.padding(start = 9.dp, top = 6.dp),
+            )
+        } else {
+            Text(
+                cardTitle(item), color = Color.White, maxLines = 1,
+                style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = titleSize, letterSpacing = sp(-0.1f), shadow = capShadow),
+                modifier = Modifier.padding(start = u * 13, top = u * 10),
+            )
+            Text(
+                cardMeta(item), color = Color.White.copy(alpha = 0.9f), maxLines = 1,
+                style = TextStyle(fontFamily = Mono, fontSize = with(LocalDensity.current) { (u * 10.5f).coerceIn(10.dp, 11.dp).toSp() }, shadow = capShadow),
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = u * 13, top = u * 13),
+            )
+        }
         if (item.isVideo) {
             Box(
                 Modifier.align(Alignment.Center).size(u * 38).clip(CircleShape).background(Color.White.copy(alpha = 0.3f)),

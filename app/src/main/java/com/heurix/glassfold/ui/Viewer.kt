@@ -7,6 +7,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -102,39 +106,51 @@ fun Viewer(
         AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent)))
+                    .background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent)))
                     .padding(top = top + 8.dp, start = 14.dp, end = 14.dp, bottom = 26.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlossButton(40.dp, ButtonStyle.Dark, onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(22.dp))
+                GlossButton(46.dp, ButtonStyle.Dark, onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(current?.let { cardTitle(it) } ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = Color.White))
-                    Text(current?.let { cardMeta(it) } ?: "", style = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = Color.White.copy(alpha = 0.65f)))
+                    Text(current?.let { cardTitle(it) } ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color.White))
+                    Text(current?.let { cardMeta(it) } ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.White.copy(alpha = 0.78f)))
                 }
                 Text(
                     "${pager.currentPage + 1} / ${items.size}",
-                    style = TextStyle(fontFamily = Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f)),
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.White.copy(alpha = 0.85f)),
                 )
             }
         }
         AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000))))
-                    .padding(bottom = bottom + 18.dp, top = 30.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
+                    .background(Color(0xF0141416))
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = bottom + 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                GlossButton(50.dp, ButtonStyle.Light, onClick = { current?.let(onShare) }) {
-                    Icon(Icons.Rounded.Share, "Share", tint = Ink, modifier = Modifier.size(22.dp))
-                }
-                GlossButton(50.dp, ButtonStyle.Light, onClick = { current?.let(onDelete) }) {
-                    Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Color(0xFFD2483F), modifier = Modifier.size(24.dp))
-                }
+                BarButton("Share", Icons.Rounded.Share, Color.White, Modifier.weight(1f)) { current?.let(onShare) }
+                BarButton("Delete", Icons.Rounded.DeleteOutline, Color(0xFFFF6B61), Modifier.weight(1f)) { current?.let(onDelete) }
             }
         }
+    }
+}
+
+/** A big labelled button for the viewer's bottom bar. */
+@Composable
+private fun BarButton(label: String, icon: ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = tint))
     }
 }
 

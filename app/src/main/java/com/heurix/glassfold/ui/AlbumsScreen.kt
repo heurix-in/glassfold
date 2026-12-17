@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.zIndex
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.DropdownMenu
@@ -58,7 +61,7 @@ fun AlbumsScreen(
 ) {
     var openId by remember { mutableStateOf<Long?>(null) }
     var menuFor by remember { mutableStateOf<Long?>(null) }
-    val list = rememberLazyListState()
+    val list = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -71,35 +74,37 @@ fun AlbumsScreen(
         Modifier.fillMaxSize()
             .clickable(remember { MutableInteractionSource() }, null) { openId = null }
     ) {
-        LazyColumn(
+        // Two folders a row on a phone, more on wider screens.
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(156.dp),
             state = list,
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = top + 14.dp, bottom = bottom + 40.dp),
-            verticalArrangement = Arrangement.spacedBy(30.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 14.dp, bottom = bottom + 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "header") {
-                Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Albums", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, color = Ink, letterSpacing = (-0.6).sp))
+                            Text("Albums", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, color = Ink, letterSpacing = (-0.6).sp))
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 "${albums.size} ${if (albums.size == 1) "album" else "albums"} · $total items",
-                                style = TextStyle(fontFamily = Mono, fontSize = 12.sp, color = Muted),
+                                style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Ink.copy(alpha = 0.6f)),
                             )
                         }
-                        GlossButton(44.dp, ButtonStyle.Dark, onClick = onNewAlbum) {
+                        GlossButton(46.dp, ButtonStyle.Dark, onClick = onNewAlbum) {
                             Icon(Icons.Rounded.Add, "New album", tint = Color.White, modifier = Modifier.size(24.dp))
                         }
                     }
                     banner?.let { Spacer(Modifier.height(14.dp)); it() }
-                    // Room for the first folder's photos to fan up.
-                    Spacer(Modifier.height(96.dp))
+                    // A little room for the first row's photos to fan up.
+                    Spacer(Modifier.height(18.dp))
                 }
             }
             if (albums.isEmpty()) {
-                item(key = "empty") {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         "No photos yet. Tap + to make an album.",
                         style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = Muted),
@@ -109,7 +114,7 @@ fun AlbumsScreen(
             }
             itemsIndexed(albums, key = { _, a -> a.id }) { index, album ->
                 val isLocked = album.id in locked
-                Box(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().zIndex(if (openId == album.id) 1f else 0f)) {
                     AlbumFolder(
                         album = album,
                         open = openId == album.id,
@@ -120,7 +125,11 @@ fun AlbumsScreen(
                             else {
                                 openId = album.id
                                 // Bring the fanned folder fully into view.
-                                scope.launch { list.animateScrollToItem(index + 1, -260) }
+                                scope.launch {
+                                    val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == album.id }
+                                    val topEdge = list.layoutInfo.viewportStartOffset + 90
+                                    if (info == null || info.offset.y < topEdge) list.animateScrollToItem(index + 1, -120)
+                                }
                             }
                         },
                         onOpenAlbum = { onOpenAlbum(album) },
