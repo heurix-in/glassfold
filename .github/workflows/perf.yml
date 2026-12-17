@@ -1,0 +1,60 @@
+name: Gallery X speed test
+
+on:
+  push:
+    branches: [perf-run]
+
+permissions:
+  contents: write
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Get the old and new APKs
+        run: |
+          git fetch --depth 1 origin apk:refs/remotes/origin/apk perf-baseline:refs/remotes/origin/perf-baseline
+          git show origin/apk:GalleryX.apk > new.apk
+          git show origin/perf-baseline:GalleryX-2.1.apk > old.apk
+          mkdir -p results
+          echo "New build: $(git log -1 --format=%s origin/apk)" | tee results/summary.txt
+          echo "Old build: $(git log -1 --format=%s origin/perf-baseline)" | tee -a results/summary.txt
+
+      - name: Make the test photos
+        run: |
+          pip install --quiet pillow
+          python3 perf/make_photos.py photos
+          du -sh photos/tiny photos/big
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          ram-size: 4096M
+          disk-size: 6000M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: false
+          script: bash perf/run.sh
+
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p out && cp -r results/* out/ 2>/dev/null || true
+          cd out
+          git init -q -b perf-results
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Speed test results ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" perf-results
