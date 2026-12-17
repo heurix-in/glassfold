@@ -136,6 +136,8 @@ class MainActivity : FragmentActivity() {
             override fun onPreDraw(): Boolean {
                 val go = vm.albums.value != null || android.os.SystemClock.uptimeMillis() - start > 700
                 if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
+                // A held frame is not retried by itself on every Android version, so ask for the next one.
+                else content.postOnAnimation { content.requestLayout() }
                 return go
             }
         })
