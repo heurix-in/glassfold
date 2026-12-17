@@ -185,7 +185,7 @@ fun AlbumScreen(
             )
 
             // ---------- actions for the chosen photos ----------
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 selecting,
                 enter = slideInVertically { it }, exit = slideOutVertically { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
