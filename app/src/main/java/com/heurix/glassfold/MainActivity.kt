@@ -150,7 +150,8 @@ class MainActivity : FragmentActivity() {
     private fun watchMedia(vm: GalleryViewModel) {
         if (observer != null) return
         val o = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { vm.reload(400) }
+            // Other apps (WhatsApp saving photos, the camera) can fire this many times a second: wait for a quiet moment.
+            override fun onChange(selfChange: Boolean) { vm.reload(1500) }
         }
         contentResolver.registerContentObserver(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), true, o)
         observer = o
@@ -201,12 +202,18 @@ class MainActivity : FragmentActivity() {
         // What to do once Android's own confirm prompt (bin, delete, edit access) says yes.
         var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+        // Tell Android when the albums are first on screen (used for start-up timing).
+        LaunchedEffect(albums != null) { if (albums != null) runCatching { reportFullyDrawn() } }
+
         fun say(s: String) { toast = s }
         LaunchedEffect(toast) { if (toast != null) { delay(2400); toast = null } }
 
         fun refreshAccess() {
+            val before = access
             access = currentAccess()
-            if (access != Access.None) { watchMedia(vm); vm.reload() }
+            // Read the photos when access is first granted or changes. Coming back to the app with the same access
+            // needs no fresh scan: the media watcher already picks up new photos.
+            if (access != Access.None && access != before) { watchMedia(vm); vm.reload() }
         }
 
         val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refreshAccess() }
@@ -460,7 +467,7 @@ class MainActivity : FragmentActivity() {
                             val list = albums
                             if (list != null) {
                                 val shown = remember(list, hidden, pinned, sort) { arrangeAlbums(list, hidden, pinned, sort) }
-                                val total = remember(list) { list.filter { it.kind == AlbumKind.Folder }.sumOf { it.items.size } }
+                                val total = remember(list) { list.filter { it.kind == AlbumKind.Folder }.sumOf { it.count } }
                                 AlbumsScreen(
                                     albums = shown,
                                     total = total,
@@ -484,6 +491,14 @@ class MainActivity : FragmentActivity() {
                                     onNewAlbum = { newAlbum = true },
                                     onSettings = { settings = true },
                                 )
+                            } else {
+                                // Only on the very first open: later opens draw last time's albums at once.
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "Reading your photos…",
+                                        style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = Ink.copy(alpha = 0.6f)),
+                                    )
+                                }
                             }
                         }
                         is Screen.AlbumView -> find(s.id)?.let { a ->

@@ -11,8 +11,13 @@ import com.heurix.glassfold.data.MediaItem
 import com.heurix.glassfold.data.MediaRepo
 import com.heurix.glassfold.data.SortBy
 import com.heurix.glassfold.data.Vault
+import com.heurix.glassfold.data.AlbumCache
+import com.heurix.glassfold.ui.Looks
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,16 +61,74 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         if (starred.isNotEmpty()) out.add(Album(Album.FAVOURITES, "Favourites", null, starred, AlbumKind.Favourites))
         if (t.isNotEmpty()) out.add(Album(Album.BIN, "Recycle bin", null, t, AlbumKind.Bin))
         out
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** True once the phone's photos have been read at least once (not just the launch cache). */
+    private val _scanned = MutableStateFlow(false)
+    val scanned: StateFlow<Boolean> = _scanned.asStateFlow()
+
+    init {
+        // Draw last time's albums straight away; the full scan replaces them when it finishes.
+        viewModelScope.launch {
+            val snap = AlbumCache.read(app) ?: return@launch
+            snap.albums.forEach { a -> snap.tints[a.id]?.let { t -> a.items.firstOrNull()?.let { Looks.restore(it.uri, t) } } }
+            if (folders.value == null) folders.value = snap.albums
+        }
+    }
 
     private var pending: Job? = null
+    private var tinting: Job? = null
 
     fun reload(debounceMs: Long = 0) {
         pending?.cancel()
         pending = viewModelScope.launch {
             if (debounceMs > 0) delay(debounceMs)
-            folders.value = runCatching { MediaRepo.load(getApplication()) }.getOrDefault(emptyList())
-            trash.value = runCatching { MediaRepo.loadTrash(getApplication()) }.getOrDefault(emptyList())
+            val fresh = try {
+                MediaRepo.load(getApplication())
+            } catch (e: CancellationException) {
+                throw e // a newer reload took over: leave what is on screen alone
+            } catch (e: Exception) {
+                null
+            }
+            if (fresh != null) {
+                val kept = keepUnchanged(folders.value, fresh)
+                folders.value = kept
+                _scanned.value = true
+                saveAndTint(kept)
+            } else if (folders.value == null) {
+                folders.value = emptyList()
+            }
+            val t = try {
+                MediaRepo.loadTrash(getApplication())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                trash.value
+            }
+            if (t.map { it.id } != trash.value.map { it.id }) trash.value = t
+        }
+    }
+
+    /** Hands back the old album objects wherever nothing changed, so the screen does not redraw them. */
+    private fun keepUnchanged(old: List<Album>?, fresh: List<Album>): List<Album> {
+        if (old == null) return fresh
+        val byId = old.associateBy { it.id }
+        val out = fresh.map { n -> byId[n.id]?.takeIf { o -> !o.partial && o.looksLike(n) } ?: n }
+        return if (out.size == old.size && out.indices.all { out[it] === old[it] }) old else out
+    }
+
+    /** Works out each folder's glass colour ahead of time, off screen, then saves the launch cache. */
+    private fun saveAndTint(list: List<Album>) {
+        tinting?.cancel()
+        tinting = viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            AlbumCache.write(app, list) { a -> a.items.firstOrNull()?.let { Looks.argb(it.uri) } }
+            var added = 0
+            for (a in list) {
+                val uri = a.items.firstOrNull()?.uri ?: continue
+                if (Looks.cached(uri) == null) { Looks.of(app, uri); added++ }
+            }
+            if (added > 0) AlbumCache.write(app, list) { a -> a.items.firstOrNull()?.let { Looks.argb(it.uri) } }
         }
     }
 

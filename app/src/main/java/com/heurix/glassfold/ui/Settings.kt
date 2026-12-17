@@ -94,7 +94,7 @@ fun ColumnScope.SettingsSheet(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(a.name, style = rowText.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${a.items.size} items", style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)))
+                    Text(countText(a.count), style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)))
                 }
                 GlossButton(38.dp, ButtonStyle.Light, onClick = { onUnhide(a) }) {
                     Text("Show", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Ink), modifier = Modifier.padding(horizontal = 14.dp))
@@ -122,7 +122,7 @@ fun ColumnScope.MoveSheet(count: Int, targets: List<Album>, onPick: (path: Strin
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(a.name, style = rowText, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${a.items.size}", style = TextStyle(fontFamily = Sans, fontSize = 14.sp, color = Ink.copy(alpha = 0.55f)))
+                Text("%,d".format(a.count), style = TextStyle(fontFamily = Sans, fontSize = 14.sp, color = Ink.copy(alpha = 0.55f)))
             }
         }
     }

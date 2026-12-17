@@ -154,7 +154,12 @@ fun AlbumScreen(
                             style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = Ink, letterSpacing = (-0.3).sp),
                         )
                         Text(
-                            if (bin) "${countLine(photos, videos)} · removed for good after 30 days" else countLine(photos, videos),
+                            when {
+                                bin -> "${countLine(photos, videos)} · removed for good after 30 days"
+                                album.partial -> "${countText(album.count)} · loading…"
+                                album.hint != null -> "${countLine(photos, videos)} · ${album.hint}"
+                                else -> countLine(photos, videos)
+                            },
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Ink.copy(alpha = 0.68f)),
                         )

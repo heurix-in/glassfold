@@ -1,0 +1,6 @@
+# Start-up and scrolling code of Gallery X, compiled ahead of time when the app is installed,
+# so the first scroll after opening the app does not stutter while Android warms the code up.
+HSPLcom/heurix/glassfold/**->**(**)**
+Lcom/heurix/glassfold/**;
+HSPLcoil/**->**(**)**
+Lcoil/**;

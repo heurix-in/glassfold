@@ -103,20 +103,23 @@ fun AlbumFolder(
     onCard: (Int) -> Unit,
     onButton: () -> Unit,
     onLongPress: () -> Unit,
+    /** The folder's width, worked out once by the grid so each folder does not have to measure itself. */
+    width: Dp,
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
     val cover = album.items.firstOrNull()
-    val look by produceState(Looks.cached(cover?.uri), cover?.uri) { value = Looks.of(ctx, cover?.uri) }
+    // The tint is normally ready (saved from last time, or worked out in the background); only work it out here if not.
+    var look by remember(cover?.uri) { mutableStateOf(Looks.cached(cover?.uri)) }
+    if (look == null) LaunchedEffect(cover?.uri) { look = Looks.of(ctx, cover?.uri) }
     // Darker and mid-tone covers get dark glass with white text; light covers get pale glass with dark text.
     val dark = !locked && (look?.let { lum(it.color) < 0.45f } ?: false)
     val textLight = dark
     val tint = look?.color ?: Color(0xFFE4E2E8)
     val fanned = open && !locked
 
-    // The folder notices its own first draw, so cards added later drop in from above.
-    var seen by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(600); seen = true }
+    // Cards that were there when the folder first appeared sit still; only photos added later drop in from above.
+    val firstCards = remember { album.items.take(4).mapTo(HashSet()) { it.id } }
 
     val tilt by animateFloatAsState(if (fanned) 12f else 0f, spring(0.6f, 260f), label = "tilt")
     val lockT by animateFloatAsState(if (locked) 1f else 0f, tween(450), label = "lock")
@@ -132,7 +135,8 @@ fun AlbumFolder(
 
     val press = remember { MutableInteractionSource() }
 
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(340f / 272f)) {
+    Box(modifier.width(width).height(width * (272f / 340f))) {
+        val maxWidth = width
         val u: Dp = maxWidth / 340f
         val density = LocalDensity.current
         val uPx = with(density) { u.toPx() }
@@ -173,7 +177,7 @@ fun AlbumFolder(
                     k = k,
                     fanned = fanned,
                     locked = locked,
-                    dropIn = seen,
+                    dropIn = item.id !in firstCards,
                     u = u,
                     uPx = uPx,
                     sp = ::sp,
@@ -267,7 +271,8 @@ fun AlbumFolder(
                 }
                 Spacer(Modifier.height(1.dp))
                 Text(
-                    if (locked) "Locked" else "${album.items.size} item${if (album.items.size == 1) "" else "s"}",
+                    if (locked) "Locked"
+                    else "${countText(album.count)}${album.hint?.let { " · $it" } ?: ""}",
                     color = textColor.copy(alpha = 0.85f), maxLines = 1,
                     style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = countSize, shadow = shadow),
                 )
@@ -320,6 +325,8 @@ private fun FanCard(
     val alpha by animateFloatAsState(if (locked) 0f else 1f, tween(350), label = "a")
 
     LaunchedEffect(tx, ty, tr) {
+        // Already in place (the usual case while scrolling): nothing to start.
+        if (x.value == tx && y.value == ty && r.value == tr) return@LaunchedEffect
         delay(if (fanned) k * 35L else (3 - k).coerceAtLeast(0) * 20L)
         launch { x.animateTo(tx, CardSpring) }
         launch { y.animateTo(ty, CardSpring) }
@@ -382,6 +389,8 @@ private fun FanCard(
         }
     }
 }
+
+fun countText(n: Int): String = "%,d item%s".format(n, if (n == 1) "" else "s")
 
 /** Soft rainbow sheen shown on a locked folder. Drawn once, not animated, so it costs nothing while scrolling. */
 @Composable

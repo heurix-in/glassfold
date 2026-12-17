@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -118,7 +119,7 @@ fun AlbumsScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Albums", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, color = Ink, letterSpacing = (-0.6).sp))
                     Text(
-                        "${albums.size} ${if (albums.size == 1) "album" else "albums"} · $total items",
+                        "${albums.size} ${if (albums.size == 1) "album" else "albums"} · ${"%,d".format(total)} items",
                         style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Ink.copy(alpha = 0.6f)),
                     )
                 }
@@ -148,10 +149,14 @@ fun AlbumsScreen(
             return@Column
         }
 
-        Box(
+        BoxWithConstraints(
             Modifier.fillMaxWidth().weight(1f)
                 .clickable(remember { MutableInteractionSource() }, null) { openId = null }
         ) {
+            // Same sum the grid does for Adaptive(156.dp): measured once here, not inside every folder.
+            val avail = maxWidth - 32.dp
+            val cols = ((avail + 14.dp) / (156.dp + 14.dp)).toInt().coerceAtLeast(1)
+            val cell = (avail - 14.dp * (cols - 1)) / cols
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(156.dp),
                 state = list,
@@ -200,6 +205,7 @@ fun AlbumsScreen(
                                 }
                             },
                             onLongPress = { menuFor = album.id },
+                            width = cell,
                         )
                         DropdownMenu(
                             expanded = menuFor == album.id,

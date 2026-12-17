@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.compose.runtime.Immutable
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,20 +34,37 @@ data class MediaItem(
 
 enum class AlbumKind { Folder, Favourites, Bin, Search }
 
-data class Album(
+/**
+ * One album. Compared by identity, never field by field: a reload that changes nothing hands back the very
+ * same objects, so the albums screen skips redrawing them. [count], [bytes] and [newestMs] are stored
+ * because a cached album (shown at launch) only carries its first few items.
+ */
+@Immutable
+class Album(
     val id: Long,
     val name: String,
     val relativePath: String?,
     val items: List<MediaItem>,
     val kind: AlbumKind = AlbumKind.Folder,
+    val count: Int = items.size,
+    val bytes: Long = items.sumOf { it.size },
+    val newestMs: Long = items.maxOfOrNull { it.dateMs } ?: 0L,
+    /** Where the folder is, shown only when another album has the same name, like "Android/media". */
+    val hint: String? = null,
+    /** True for an album read from the launch cache, which holds only its first few items. */
+    val partial: Boolean = false,
 ) {
     val isCamera: Boolean =
         kind == AlbumKind.Folder && (
             relativePath?.startsWith("DCIM/Camera", ignoreCase = true) == true ||
                 name.equals("Camera", ignoreCase = true)
             )
-    val bytes: Long = items.sumOf { it.size }
-    val newestMs: Long = items.maxOfOrNull { it.dateMs } ?: 0L
+
+    /** Same folder, same contents as far as the albums screen can tell. */
+    fun looksLike(o: Album): Boolean =
+        id == o.id && name == o.name && relativePath == o.relativePath && kind == o.kind && count == o.count &&
+            bytes == o.bytes && newestMs == o.newestMs && hint == o.hint &&
+            items.take(4).map { it.id } == o.items.take(4).map { it.id }
 
     companion object {
         const val FAVOURITES = -1L
@@ -71,6 +89,7 @@ object MediaRepo {
         MediaStore.MediaColumns.WIDTH,
         MediaStore.MediaColumns.HEIGHT,
         MediaStore.Files.FileColumns.MEDIA_TYPE,
+        MediaStore.MediaColumns.VOLUME_NAME,
     )
     private val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
     private val selectionArgs = arrayOf(
@@ -78,7 +97,7 @@ object MediaRepo {
         MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
     )
 
-    private class Row(val item: MediaItem, val bucketName: String)
+    private class Row(val item: MediaItem, val bucketName: String, val volume: String?)
 
     private fun read(c: Cursor, withExpiry: Boolean): List<Row> {
         val out = ArrayList<Row>(c.count)
@@ -95,6 +114,7 @@ object MediaRepo {
         val iW = c.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
         val iH = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
         val iType = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+        val iVol = c.getColumnIndex(MediaStore.MediaColumns.VOLUME_NAME)
         val iExp = if (withExpiry && Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.MediaColumns.DATE_EXPIRES) else -1
         while (c.moveToNext()) {
             val id = c.getLong(iId)
@@ -118,7 +138,7 @@ object MediaRepo {
                 bucketId = c.getLong(iBucket),
                 expiresMs = if (iExp >= 0 && !c.isNull(iExp)) c.getLong(iExp) * 1000L else 0L,
             )
-            out.add(Row(item, c.getString(iBucketName) ?: "Unnamed"))
+            out.add(Row(item, c.getString(iBucketName) ?: "Unnamed", if (iVol >= 0) c.getString(iVol) else null))
         }
         return out
     }
@@ -132,14 +152,56 @@ object MediaRepo {
         val buckets = LinkedHashMap<Long, MutableList<MediaItem>>()
         val names = HashMap<Long, String>()
         val paths = HashMap<Long, String?>()
+        val volumes = HashMap<Long, String?>()
         for (r in rows) {
             val b = r.item.bucketId
             buckets.getOrPut(b) { mutableListOf() }.add(r.item)
-            if (b !in names) { names[b] = r.bucketName; paths[b] = r.item.relativePath }
+            if (b !in names) { names[b] = r.bucketName; paths[b] = r.item.relativePath; volumes[b] = r.volume }
         }
-        val albums = buckets.map { (id, items) -> Album(id, names[id] ?: "Unnamed", paths[id], items) }
+        val plain = buckets.map { (id, items) -> Album(id, names[id] ?: "Unnamed", paths[id], items) }
+        // Two folders with the same name (say, two "WhatsApp Images") get a short note on where each one is.
+        val hints = HashMap<Long, String>()
+        plain.groupBy { it.name.trim().lowercase() }.values.filter { it.size > 1 }.forEach { hints.putAll(placeHints(it, volumes)) }
+        val albums = if (hints.isEmpty()) plain else plain.map { a ->
+            hints[a.id]?.let { Album(a.id, a.name, a.relativePath, a.items, hint = it) } ?: a
+        }
         // Camera first, then the rest by their newest photo (query order already newest first).
         albums.sortedByDescending { if (it.isCamera) 1 else 0 }
+    }
+
+    private fun prettySegment(s: String): String = when {
+        s.equals("com.whatsapp", true) -> "WhatsApp"
+        s.equals("com.whatsapp.w4b", true) -> "WhatsApp Business"
+        s.count { it == '.' } >= 1 && ' ' !in s -> s.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+        else -> s
+    }
+
+    /** For albums sharing a name: the part of each folder path that tells them apart, kept short. */
+    internal fun placeHints(group: List<Album>, volumes: Map<Long, String?>): Map<Long, String> {
+        val segs = group.associate { a -> a.id to (a.relativePath ?: "").split('/').filter { it.isNotBlank() } }
+        val lists = segs.values.toList()
+        val minLen = lists.minOf { it.size }
+        var pre = 0
+        while (pre < minLen && lists.all { it[pre].equals(lists[0][pre], true) }) pre++
+        var suf = 0
+        while (suf < minLen - pre && lists.all { it[it.size - 1 - suf].equals(lists[0][lists[0].size - 1 - suf], true) }) suf++
+        val samePath = lists.all { it.size == lists[0].size } && pre == minLen
+        val out = LinkedHashMap<Long, String>()
+        for (a in group) {
+            val s = segs.getValue(a.id)
+            val mid = s.subList(pre, s.size - suf)
+            out[a.id] = when {
+                samePath -> if (volumes[a.id] == null || volumes[a.id] == MediaStore.VOLUME_EXTERNAL_PRIMARY) "Phone" else "SD card"
+                mid.isNotEmpty() -> mid.take(2).joinToString("/") { prettySegment(it) }
+                else -> s.dropLast(1).take(2).joinToString("/") { prettySegment(it) }.ifEmpty { "Main storage" }
+            }
+        }
+        // Still the same? Number them so they never read alike.
+        out.values.groupBy { it }.filter { it.value.size > 1 }.keys.forEach { dup ->
+            var n = 1
+            out.keys.filter { out[it] == dup }.forEach { id -> out[id] = "$dup ${n++}" }
+        }
+        return out
     }
 
     /** Items in Android's own recycle bin (Android 11 and newer). */

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import coil.compose.AsyncImage
 import coil.imageLoader
+import androidx.compose.ui.graphics.toArgb
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import coil.size.Size
@@ -175,12 +176,21 @@ object Looks {
     private val cache = ConcurrentHashMap<Uri, FolderLook>()
     fun cached(uri: Uri?): FolderLook? = uri?.let { cache[it] }
 
+    /** The tint as a plain colour number, for the launch cache. */
+    fun argb(uri: Uri): Int? = cache[uri]?.color?.toArgb()
+
+    /** Puts back a tint saved in the launch cache. */
+    fun restore(uri: Uri, argb: Int) {
+        val c = Color(argb)
+        cache.putIfAbsent(uri, FolderLook(c, (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue) < 0.3f))
+    }
+
     suspend fun of(ctx: Context, uri: Uri?): FolderLook {
         if (uri == null) return FolderLook(Color(0xFFE4E2E8), false)
         cache[uri]?.let { return it }
         val look = runCatching {
             val res = ctx.imageLoader.execute(
-                ImageRequest.Builder(ctx).data(uri).size(24).allowHardware(false).build()
+                ImageRequest.Builder(ctx).data(uri).size(96).allowHardware(false).memoryCachePolicy(coil.request.CachePolicy.DISABLED).build()
             )
             val bmp = (res as SuccessResult).drawable.toBitmap(12, 12)
             var r = 0L; var g = 0L; var b = 0L
