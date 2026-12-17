@@ -26,6 +26,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** Start-up timings written to the system log under the tag GalleryX (read by the speed test; nothing leaves the phone). */
+object Timing {
+    fun sinceStart(): Long = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+    fun log(what: String) { android.util.Log.i("GalleryX", "$what | ${sinceStart()} ms after app start") }
+}
+
 class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     val vault = Vault(app)
     private val lib = Library(app)
@@ -70,7 +76,9 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Draw last time's albums straight away; the full scan replaces them when it finishes.
         viewModelScope.launch {
-            val snap = AlbumCache.read(app) ?: return@launch
+            val snap = AlbumCache.read(app)
+            Timing.log("launch cache: ${snap?.albums?.size ?: "none"} albums")
+            snap ?: return@launch
             snap.albums.forEach { a -> snap.tints[a.id]?.let { t -> a.items.firstOrNull()?.let { Looks.restore(it.uri, t) } } }
             if (folders.value == null) folders.value = snap.albums
         }
@@ -83,8 +91,11 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         pending?.cancel()
         pending = viewModelScope.launch {
             if (debounceMs > 0) delay(debounceMs)
+            val started = android.os.SystemClock.elapsedRealtime()
             val fresh = try {
-                MediaRepo.load(getApplication())
+                MediaRepo.load(getApplication()).also {
+                    Timing.log("full scan: ${it.size} albums, ${it.sumOf { a -> a.count }} items, took ${android.os.SystemClock.elapsedRealtime() - started} ms")
+                }
             } catch (e: CancellationException) {
                 throw e // a newer reload took over: leave what is on screen alone
             } catch (e: Exception) {

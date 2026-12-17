@@ -203,7 +203,12 @@ class MainActivity : FragmentActivity() {
         var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
 
         // Tell Android when the albums are first on screen (used for start-up timing).
-        LaunchedEffect(albums != null) { if (albums != null) runCatching { reportFullyDrawn() } }
+        LaunchedEffect(albums != null) {
+            if (albums != null) {
+                Timing.log("albums on screen: ${albums?.size}")
+                runCatching { reportFullyDrawn() }
+            }
+        }
 
         fun say(s: String) { toast = s }
         LaunchedEffect(toast) { if (toast != null) { delay(2400); toast = null } }
