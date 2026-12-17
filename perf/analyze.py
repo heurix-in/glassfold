@@ -15,7 +15,7 @@ def folders_visible(path):
 def frames(label):
     out = []
     for p in sorted(glob.glob(f"results/frames/{label}-run*-f*.png")):
-        m = re.search(r"run(\d+)-f(\d+)-(\d+)ms", p)
+        m = re.search(r"run(\d+)-f(\d+)-(-?\d+)ms", p)
         out.append((int(m.group(1)), int(m.group(3)), folders_visible(p)))
     for run in sorted({r for r, _, _ in out}):
         seq = [(t, v) for r, t, v in out if r == run]
