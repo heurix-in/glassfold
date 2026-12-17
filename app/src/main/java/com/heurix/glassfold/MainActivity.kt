@@ -121,6 +121,24 @@ class MainActivity : FragmentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent { App() }
+        holdFirstFrame()
+    }
+
+    /**
+     * Keeps the opening screen up until last time's albums are ready (at most 0.7 s), so the first thing
+     * drawn is the folders rather than an empty page.
+     */
+    private fun holdFirstFrame() {
+        val vm = androidx.lifecycle.ViewModelProvider(this)[GalleryViewModel::class.java]
+        val start = android.os.SystemClock.uptimeMillis()
+        val content = findViewById<android.view.View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val go = vm.albums.value != null || android.os.SystemClock.uptimeMillis() - start > 700
+                if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return go
+            }
+        })
     }
 
     override fun onDestroy() {
@@ -498,7 +516,9 @@ class MainActivity : FragmentActivity() {
                                 )
                             } else {
                                 // Only on the very first open: later opens draw last time's albums at once.
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                var slow by remember { mutableStateOf(false) }
+                                LaunchedEffect(Unit) { delay(700); slow = true }
+                                if (slow) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
                                         "Reading your photos…",
                                         style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = Ink.copy(alpha = 0.6f)),
