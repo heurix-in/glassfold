@@ -101,7 +101,7 @@ fun BoxScope.Sheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable
 fun SheetTitle(title: String, sub: String) {
     Text(title, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = Ink))
     Spacer(Modifier.height(4.dp))
-    Text(sub, style = TextStyle(fontFamily = Mono, fontSize = 12.sp, color = Muted))
+    Text(sub, style = TextStyle(fontFamily = Sans, fontSize = 14.sp, color = Ink.copy(alpha = 0.65f)))
     Spacer(Modifier.height(18.dp))
 }
 
@@ -269,7 +269,7 @@ fun BoxScope.Toast(text: String?) {
             Modifier.shadow(12.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp))
                 .background(Color(0xFF18171A)).padding(horizontal = 18.dp, vertical = 11.dp)
         ) {
-            Text(text ?: "", style = TextStyle(fontFamily = Mono, fontSize = 12.sp, color = Color.White))
+            Text(text ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.White))
         }
     }
 }

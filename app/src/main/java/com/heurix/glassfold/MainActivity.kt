@@ -84,6 +84,21 @@ import com.heurix.glassfold.ui.Toast
 import com.heurix.glassfold.ui.Viewer
 import com.heurix.glassfold.ui.WideButton
 import kotlinx.coroutines.delay
+import android.app.PendingIntent
+import android.content.ClipData
+import coil.imageLoader
+import com.heurix.glassfold.data.AlbumKind
+import com.heurix.glassfold.ui.MoveSheet
+import com.heurix.glassfold.ui.SelectionActions
+import com.heurix.glassfold.ui.SettingsSheet
+import com.heurix.glassfold.ui.VideoTrimmer
+import com.heurix.glassfold.ui.ViewerActions
+import com.heurix.glassfold.ui.arrangeAlbums
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private sealed interface Screen {
     data object Albums : Screen
@@ -167,13 +182,24 @@ class MainActivity : FragmentActivity() {
         val vm: GalleryViewModel = viewModel()
         val albums by vm.albums.collectAsState()
         val locked by vm.locked.collectAsState()
+        val favourites by vm.favourites.collectAsState()
+        val hidden by vm.hidden.collectAsState()
+        val pinned by vm.pinned.collectAsState()
+        val sort by vm.sort.collectAsState()
 
         var access by remember { mutableStateOf(Access.Unknown) }
         var screen by remember { mutableStateOf<Screen>(Screen.Albums) }
         var toast by remember { mutableStateOf<String?>(null) }
         var pin by remember { mutableStateOf<PinAsk?>(null) }
         var newAlbum by remember { mutableStateOf(false) }
+        var settings by remember { mutableStateOf(false) }
+        var moving by remember { mutableStateOf<List<MediaItem>?>(null) }
+        var trimming by remember { mutableStateOf<MediaItem?>(null) }
         var pickTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // folder path to album name
+        var query by remember { mutableStateOf("") }
+        var results by remember { mutableStateOf<Album?>(null) }
+        // What to do once Android's own confirm prompt (bin, delete, edit access) says yes.
+        var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
 
         fun say(s: String) { toast = s }
         LaunchedEffect(toast) { if (toast != null) { delay(2400); toast = null } }
@@ -196,6 +222,24 @@ class MainActivity : FragmentActivity() {
             onDispose { owner.lifecycle.removeObserver(obs) }
         }
 
+        // ---- search: by file name or by date words like "17 Dec", "December 2026" or "Sunday" ----
+        LaunchedEffect(query, albums, hidden, locked) {
+            val q = query.trim().lowercase()
+            val list = albums
+            if (q.isEmpty() || list == null) { results = null; return@LaunchedEffect }
+            delay(220)
+            results = withContext(Dispatchers.Default) {
+                val fmt = SimpleDateFormat("d MMM yyyy d MMMM yyyy EEEE MMMM", Locale.getDefault())
+                val hits = list.asSequence()
+                    .filter { it.kind == AlbumKind.Folder && it.id !in hidden && it.id !in locked }
+                    .flatMap { it.items }
+                    .filter { m -> m.name.lowercase().contains(q) || fmt.format(Date(m.dateMs)).lowercase().contains(q) }
+                    .sortedByDescending { it.dateMs }
+                    .toList()
+                Album(Album.SEARCH, "Search", null, hits, AlbumKind.Search)
+            }
+        }
+
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
             val target = pickTarget
             pickTarget = null
@@ -211,40 +255,107 @@ class MainActivity : FragmentActivity() {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         }
 
-        val deleter = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
-            if (r.resultCode == Activity.RESULT_OK) { say("Deleted"); vm.reload(300) }
+        val system = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+            val next = afterGrant
+            afterGrant = null
+            if (r.resultCode == Activity.RESULT_OK) next?.invoke()
         }
-        fun delete(item: MediaItem) {
+        fun ask(pi: PendingIntent, then: () -> Unit) {
+            afterGrant = then
+            system.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+        }
+        fun plural(n: Int, one: String) = if (n == 1) "1 $one" else "$n ${one}s"
+
+        // ---- delete, recycle bin ----
+        fun delete(items: List<MediaItem>) {
+            if (items.isEmpty()) return
             try {
                 if (Build.VERSION.SDK_INT >= 30) {
-                    val pi = MediaStore.createDeleteRequest(contentResolver, listOf(item.uri))
-                    deleter.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                    ask(MediaStore.createTrashRequest(contentResolver, items.map { it.uri }, true)) {
+                        say("Moved ${plural(items.size, "item")} to the recycle bin"); vm.reload(300)
+                    }
                 } else {
-                    contentResolver.delete(item.uri, null, null)
-                    say("Deleted"); vm.reload(300)
+                    var n = 0
+                    for (m in items) n += contentResolver.delete(m.uri, null, null)
+                    say("Deleted ${plural(n, "item")}"); vm.reload(300)
                 }
             } catch (e: RecoverableSecurityException) {
-                deleter.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
+                afterGrant = { say("Allowed. Tap Delete again"); vm.reload(300) }
+                system.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
             } catch (e: Exception) {
-                say("Couldn't delete that one")
+                say("Couldn't delete that")
             }
         }
+        fun restore(items: List<MediaItem>) {
+            if (items.isEmpty() || Build.VERSION.SDK_INT < 30) return
+            runCatching {
+                ask(MediaStore.createTrashRequest(contentResolver, items.map { it.uri }, false)) {
+                    say("Restored ${plural(items.size, "item")}"); vm.reload(300)
+                }
+            }.onFailure { say("Couldn't restore that") }
+        }
+        fun deleteForever(items: List<MediaItem>) {
+            if (items.isEmpty() || Build.VERSION.SDK_INT < 30) return
+            runCatching {
+                ask(MediaStore.createDeleteRequest(contentResolver, items.map { it.uri })) {
+                    say("Deleted ${plural(items.size, "item")} for good"); vm.reload(300)
+                }
+            }.onFailure { say("Couldn't delete that") }
+        }
 
-        fun share(item: MediaItem) {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = item.mime
-                putExtra(Intent.EXTRA_STREAM, item.uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // ---- share, edit, set as, move, rotate ----
+        fun share(items: List<MediaItem>) {
+            if (items.isEmpty()) return
+            val send = if (items.size == 1) Intent(Intent.ACTION_SEND).apply {
+                type = items[0].mime
+                putExtra(Intent.EXTRA_STREAM, items[0].uri)
+            } else Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = if (items.all { !it.isVideo }) "image/*" else if (items.all { it.isVideo }) "video/*" else "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
+                clipData = ClipData.newRawUri(null, items[0].uri).apply { items.drop(1).forEach { addItem(ClipData.Item(it.uri)) } }
             }
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(Intent.createChooser(send, null))
         }
-
-        fun play(item: MediaItem) {
-            val view = Intent(Intent.ACTION_VIEW).apply {
+        fun edit(item: MediaItem) {
+            if (item.isVideo) { trimming = item; return }
+            val i = Intent(Intent.ACTION_EDIT).apply {
                 setDataAndType(item.uri, item.mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            try { startActivity(Intent.createChooser(i, "Edit with")) } catch (e: ActivityNotFoundException) { say("No photo editor found") }
+        }
+        fun setAs(item: MediaItem) {
+            val i = Intent(Intent.ACTION_ATTACH_DATA).apply {
+                setDataAndType(item.uri, item.mime)
+                putExtra("mimeType", item.mime)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            try { startActivity(view) } catch (e: ActivityNotFoundException) { say("No video player found") }
+            try { startActivity(Intent.createChooser(i, "Set as")) } catch (e: ActivityNotFoundException) { say("Nothing on this phone can use it") }
+        }
+        fun moveTo(items: List<MediaItem>, path: String, name: String) {
+            moving = null
+            if (Build.VERSION.SDK_INT >= 30) {
+                runCatching {
+                    ask(MediaStore.createWriteRequest(contentResolver, items.map { it.uri })) {
+                        vm.move(items, path) { n -> say(if (n == items.size) "Moved ${plural(n, "item")} to $name" else "Moved $n of ${items.size} to $name") }
+                    }
+                }.onFailure { say("Couldn't move those") }
+            } else {
+                // Android 10 can't move other apps' files, so copy them instead.
+                vm.copy(items.map { it.uri }, path) { n -> say("Copied ${plural(n, "item")} to $name") }
+            }
+        }
+        fun rotate(item: MediaItem) {
+            val run = {
+                vm.rotate(item) { ok ->
+                    if (ok) { imageLoader.memoryCache?.clear(); say("Rotated") } else say("Couldn't rotate this one")
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                runCatching { ask(MediaStore.createWriteRequest(contentResolver, listOf(item.uri)), run) }
+                    .onFailure { say("Couldn't rotate this one") }
+            } else run()
         }
 
         // ---- locking ----
@@ -269,30 +380,60 @@ class MainActivity : FragmentActivity() {
             else screen = Screen.AlbumView(album.id)
         }
 
-        fun find(id: Long) = albums?.firstOrNull { it.id == id }
+        fun find(id: Long): Album? = if (id == Album.SEARCH) results else albums?.firstOrNull { it.id == id }
 
-        BackHandler(enabled = pin != null || newAlbum || screen != Screen.Albums) {
+        val selectionActions = SelectionActions(
+            share = { share(it) },
+            move = { moving = it },
+            favourite = { list, on ->
+                vm.setFavourite(list.map { it.id }, on)
+                say(if (on) "Added ${plural(list.size, "item")} to Favourites" else "Removed from Favourites")
+            },
+            delete = { delete(it) },
+            restore = { restore(it) },
+            deleteForever = { deleteForever(it) },
+        )
+        val viewerActions = ViewerActions(
+            share = { share(listOf(it)) },
+            delete = { delete(listOf(it)) },
+            favourite = { m, on -> vm.setFavourite(listOf(m.id), on) },
+            edit = { edit(it) },
+            rotate = { rotate(it) },
+            setAs = { setAs(it) },
+            restore = { restore(listOf(it)) },
+            deleteForever = { deleteForever(listOf(it)) },
+            canRotate = { MediaRepo.canRotate(it) },
+        )
+
+        BackHandler(enabled = pin != null || newAlbum || settings || moving != null || trimming != null || screen != Screen.Albums) {
             when {
                 pin != null -> pin = null
+                trimming != null -> trimming = null
                 newAlbum -> newAlbum = false
+                settings -> settings = false
+                moving != null -> moving = null
                 else -> when (val s = screen) {
-                    is Screen.Photo -> screen = Screen.AlbumView(s.id)
+                    is Screen.Photo -> screen = if (s.id == Album.SEARCH) Screen.Albums else Screen.AlbumView(s.id)
                     else -> screen = Screen.Albums
                 }
             }
         }
 
         // The album or photo on screen may disappear (deleted, moved): fall back gracefully.
-        LaunchedEffect(albums, screen) {
+        LaunchedEffect(albums, results, screen) {
             val s = screen
             val list = albums ?: return@LaunchedEffect
             when (s) {
                 is Screen.AlbumView -> if (list.none { it.id == s.id }) screen = Screen.Albums
                 is Screen.Photo -> {
-                    val a = list.firstOrNull { it.id == s.id }
+                    val a = find(s.id)
                     if (a == null) screen = Screen.Albums
                     else if (s.index >= a.items.size) {
-                        screen = if (a.items.isEmpty()) Screen.AlbumView(s.id) else Screen.Photo(s.id, a.items.size - 1)
+                        screen = when {
+                            a.items.isNotEmpty() -> Screen.Photo(s.id, a.items.size - 1)
+                            s.id == Album.SEARCH -> Screen.Albums
+                            else -> Screen.AlbumView(s.id)
+                        }
                     }
                 }
                 else -> {}
@@ -311,51 +452,97 @@ class MainActivity : FragmentActivity() {
                 else -> AnimatedContent(
                     targetState = screen,
                     contentKey = { s -> when (s) { is Screen.Albums -> "a"; is Screen.AlbumView -> "v${s.id}"; is Screen.Photo -> "p${s.id}" } },
-                    transitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), initialScale = 0.96f)) togetherWith fadeOut(tween(180)) },
+                    transitionSpec = { (fadeIn(tween(240)) + scaleIn(tween(280), initialScale = 0.97f)) togetherWith fadeOut(tween(160)) },
                     label = "screen",
                 ) { s ->
                     when (s) {
                         is Screen.Albums -> {
                             val list = albums
-                            if (list != null) AlbumsScreen(
-                                albums = list,
-                                locked = locked,
-                                banner = if (access == Access.Partial) ({
-                                    PartialBanner { permLauncher.launch(neededPermissions()) }
-                                }) else null,
-                                onOpenAlbum = { openAlbum(it) },
-                                onOpenItem = { a, i -> screen = Screen.Photo(a.id, i) },
-                                onAdd = { a -> addTo(a.relativePath ?: MediaRepo.folderFor(a.name), a.name) },
-                                onToggleLock = { toggleLock(it) },
-                                onNewAlbum = { newAlbum = true },
-                            )
+                            if (list != null) {
+                                val shown = remember(list, hidden, pinned, sort) { arrangeAlbums(list, hidden, pinned, sort) }
+                                val total = remember(list) { list.filter { it.kind == AlbumKind.Folder }.sumOf { it.items.size } }
+                                AlbumsScreen(
+                                    albums = shown,
+                                    total = total,
+                                    locked = locked,
+                                    pinned = pinned,
+                                    banner = if (access == Access.Partial) ({
+                                        PartialBanner { permLauncher.launch(neededPermissions()) }
+                                    }) else null,
+                                    query = query,
+                                    onQuery = { query = it },
+                                    results = results,
+                                    onOpenAlbum = { openAlbum(it) },
+                                    onOpenItem = { a, i -> screen = Screen.Photo(a.id, i) },
+                                    onAdd = { a -> addTo(a.relativePath ?: MediaRepo.folderFor(a.name), a.name) },
+                                    onToggleLock = { toggleLock(it) },
+                                    onTogglePin = { a ->
+                                        val on = a.id !in pinned
+                                        vm.setPinned(a.id, on); say(if (on) "${a.name} pinned to the top" else "${a.name} unpinned")
+                                    },
+                                    onHide = { a -> vm.setHidden(a.id, true); say("${a.name} hidden. Find it under the sort button.") },
+                                    onNewAlbum = { newAlbum = true },
+                                    onSettings = { settings = true },
+                                )
+                            }
                         }
                         is Screen.AlbumView -> find(s.id)?.let { a ->
                             AlbumScreen(
                                 album = a,
+                                favourites = favourites,
                                 onBack = { screen = Screen.Albums },
-                                onAdd = { addTo(a.relativePath ?: MediaRepo.folderFor(a.name), a.name) },
+                                onAdd = if (a.kind == AlbumKind.Folder) ({ addTo(a.relativePath ?: MediaRepo.folderFor(a.name), a.name) }) else null,
                                 onOpen = { i -> screen = Screen.Photo(a.id, i) },
+                                actions = selectionActions,
                             )
                         }
                         is Screen.Photo -> find(s.id)?.let { a ->
                             if (a.items.isNotEmpty()) Viewer(
                                 album = a,
                                 start = s.index,
-                                onBack = { screen = Screen.AlbumView(a.id) },
-                                onPlay = { play(it) },
-                                onShare = { share(it) },
-                                onDelete = { delete(it) },
+                                favourites = favourites,
+                                onBack = { screen = if (a.id == Album.SEARCH) Screen.Albums else Screen.AlbumView(a.id) },
+                                actions = viewerActions,
+                                onTrim = { trimming = it },
                             )
                         }
                     }
                 }
             }
 
+            trimming?.let { item ->
+                VideoTrimmer(
+                    item = item,
+                    onClose = { trimming = null },
+                    onSaved = { msg -> trimming = null; say(msg); vm.reload(300) },
+                    onError = { msg -> say(msg) },
+                )
+            }
+
             Sheet(visible = newAlbum, onDismiss = { newAlbum = false }) {
                 NewAlbumForm { name ->
                     newAlbum = false
                     addTo(MediaRepo.folderFor(name), name)
+                }
+            }
+
+            Sheet(visible = settings, onDismiss = { settings = false }) {
+                val all = albums.orEmpty()
+                SettingsSheet(
+                    sort = sort,
+                    onSort = { vm.setSort(it) },
+                    hidden = all.filter { it.id in hidden },
+                    onUnhide = { a -> vm.setHidden(a.id, false); say("${a.name} is back on the home screen") },
+                    onOpen = { a -> settings = false; openAlbum(a) },
+                )
+            }
+
+            val toMove = moving
+            Sheet(visible = toMove != null, onDismiss = { moving = null }) {
+                if (toMove != null) {
+                    val from = toMove.mapTo(HashSet()) { it.bucketId }
+                    val targets = albums.orEmpty().filter { it.kind == AlbumKind.Folder && !(from.size == 1 && it.id in from) }
+                    MoveSheet(toMove.size, targets) { path, name -> moveTo(toMove, path, name) }
                 }
             }
 

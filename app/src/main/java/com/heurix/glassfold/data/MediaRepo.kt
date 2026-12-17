@@ -1,11 +1,16 @@
 package com.heurix.glassfold.data
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -18,88 +23,172 @@ data class MediaItem(
     val dateMs: Long,
     val durationMs: Long,
     val isVideo: Boolean,
+    val width: Int = 0,
+    val height: Int = 0,
+    val relativePath: String? = null,
+    val bucketId: Long = 0,
+    /** For items in the recycle bin: when Android removes them for good. */
+    val expiresMs: Long = 0,
 )
+
+enum class AlbumKind { Folder, Favourites, Bin, Search }
 
 data class Album(
     val id: Long,
     val name: String,
     val relativePath: String?,
     val items: List<MediaItem>,
+    val kind: AlbumKind = AlbumKind.Folder,
 ) {
-    val isCamera: Boolean
-        get() = relativePath?.startsWith("DCIM/Camera", ignoreCase = true) == true ||
-            name.equals("Camera", ignoreCase = true)
+    val isCamera: Boolean =
+        kind == AlbumKind.Folder && (
+            relativePath?.startsWith("DCIM/Camera", ignoreCase = true) == true ||
+                name.equals("Camera", ignoreCase = true)
+            )
+    val bytes: Long = items.sumOf { it.size }
+    val newestMs: Long = items.maxOfOrNull { it.dateMs } ?: 0L
+
+    companion object {
+        const val FAVOURITES = -1L
+        const val BIN = -2L
+        const val SEARCH = -3L
+    }
 }
 
 object MediaRepo {
 
+    private val projection = arrayOf(
+        MediaStore.Files.FileColumns._ID,
+        MediaStore.MediaColumns.BUCKET_ID,
+        MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+        MediaStore.MediaColumns.DISPLAY_NAME,
+        MediaStore.MediaColumns.MIME_TYPE,
+        MediaStore.MediaColumns.SIZE,
+        MediaStore.MediaColumns.DATE_TAKEN,
+        MediaStore.MediaColumns.DATE_ADDED,
+        MediaStore.MediaColumns.DURATION,
+        MediaStore.MediaColumns.RELATIVE_PATH,
+        MediaStore.MediaColumns.WIDTH,
+        MediaStore.MediaColumns.HEIGHT,
+        MediaStore.Files.FileColumns.MEDIA_TYPE,
+    )
+    private val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
+    private val selectionArgs = arrayOf(
+        MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
+        MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
+    )
+
+    private class Row(val item: MediaItem, val bucketName: String)
+
+    private fun read(c: Cursor, withExpiry: Boolean): List<Row> {
+        val out = ArrayList<Row>(c.count)
+        val iId = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+        val iBucket = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_ID)
+        val iBucketName = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+        val iName = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+        val iMime = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+        val iSize = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+        val iTaken = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
+        val iAdded = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+        val iDur = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION)
+        val iPath = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+        val iW = c.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+        val iH = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+        val iType = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+        val iExp = if (withExpiry && Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.MediaColumns.DATE_EXPIRES) else -1
+        while (c.moveToNext()) {
+            val id = c.getLong(iId)
+            val video = c.getInt(iType) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+            val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val taken = if (c.isNull(iTaken)) 0L else c.getLong(iTaken)
+            val added = c.getLong(iAdded) * 1000L
+            val item = MediaItem(
+                id = id,
+                uri = ContentUris.withAppendedId(base, id),
+                name = c.getString(iName) ?: "",
+                mime = c.getString(iMime) ?: if (video) "video/mp4" else "image/jpeg",
+                size = c.getLong(iSize),
+                dateMs = if (taken > 0) taken else added,
+                durationMs = if (c.isNull(iDur)) 0L else c.getLong(iDur),
+                isVideo = video,
+                width = if (c.isNull(iW)) 0 else c.getInt(iW),
+                height = if (c.isNull(iH)) 0 else c.getInt(iH),
+                relativePath = c.getString(iPath),
+                bucketId = c.getLong(iBucket),
+                expiresMs = if (iExp >= 0 && !c.isNull(iExp)) c.getLong(iExp) * 1000L else 0L,
+            )
+            out.add(Row(item, c.getString(iBucketName) ?: "Unnamed"))
+        }
+        return out
+    }
+
+    /** Every folder of photos and videos on the phone, Camera first. */
     suspend fun load(ctx: Context): List<Album> = withContext(Dispatchers.IO) {
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        val projection = arrayOf(
-            MediaStore.Files.FileColumns._ID,
-            MediaStore.MediaColumns.BUCKET_ID,
-            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
-            MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.MIME_TYPE,
-            MediaStore.MediaColumns.SIZE,
-            MediaStore.MediaColumns.DATE_TAKEN,
-            MediaStore.MediaColumns.DATE_ADDED,
-            MediaStore.MediaColumns.DURATION,
-            MediaStore.MediaColumns.RELATIVE_PATH,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
-        )
-        val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
-        val args = arrayOf(
-            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
-            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
-        )
         val sort = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
-
+        val rows = ctx.contentResolver.query(collection, projection, selection, selectionArgs, sort)?.use { read(it, false) }
+            ?: emptyList()
         val buckets = LinkedHashMap<Long, MutableList<MediaItem>>()
         val names = HashMap<Long, String>()
         val paths = HashMap<Long, String?>()
-
-        ctx.contentResolver.query(collection, projection, selection, args, sort)?.use { c ->
-            val iId = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-            val iBucket = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_ID)
-            val iBucketName = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
-            val iName = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
-            val iMime = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
-            val iSize = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
-            val iTaken = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
-            val iAdded = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
-            val iDur = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION)
-            val iPath = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
-            val iType = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
-            while (c.moveToNext()) {
-                val id = c.getLong(iId)
-                val video = c.getInt(iType) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
-                val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                val bucket = c.getLong(iBucket)
-                val taken = if (c.isNull(iTaken)) 0L else c.getLong(iTaken)
-                val added = c.getLong(iAdded) * 1000L
-                val item = MediaItem(
-                    id = id,
-                    uri = ContentUris.withAppendedId(base, id),
-                    name = c.getString(iName) ?: "",
-                    mime = c.getString(iMime) ?: if (video) "video/mp4" else "image/jpeg",
-                    size = c.getLong(iSize),
-                    dateMs = if (taken > 0) taken else added,
-                    durationMs = if (c.isNull(iDur)) 0L else c.getLong(iDur),
-                    isVideo = video,
-                )
-                buckets.getOrPut(bucket) { mutableListOf() }.add(item)
-                if (bucket !in names) {
-                    names[bucket] = c.getString(iBucketName) ?: "Unnamed"
-                    paths[bucket] = c.getString(iPath)
-                }
-            }
+        for (r in rows) {
+            val b = r.item.bucketId
+            buckets.getOrPut(b) { mutableListOf() }.add(r.item)
+            if (b !in names) { names[b] = r.bucketName; paths[b] = r.item.relativePath }
         }
         val albums = buckets.map { (id, items) -> Album(id, names[id] ?: "Unnamed", paths[id], items) }
         // Camera first, then the rest by their newest photo (query order already newest first).
         albums.sortedByDescending { if (it.isCamera) 1 else 0 }
     }
+
+    /** Items in Android's own recycle bin (Android 11 and newer). */
+    suspend fun loadTrash(ctx: Context): List<MediaItem> = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < 30) return@withContext emptyList()
+        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.MediaColumns.DATE_EXPIRES} DESC")
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+        }
+        val proj = projection + MediaStore.MediaColumns.DATE_EXPIRES
+        runCatching {
+            ctx.contentResolver.query(collection, proj, args, null)?.use { read(it, true) }?.map { it.item }
+        }.getOrNull() ?: emptyList()
+    }
+
+    /** Moves items into another folder. Needs write access granted first (Android 11+). */
+    suspend fun moveInto(ctx: Context, items: List<MediaItem>, relativePath: String): Int = withContext(Dispatchers.IO) {
+        var n = 0
+        for (m in items) {
+            val v = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, allowedPath(relativePath, m.isVideo)) }
+            if (runCatching { ctx.contentResolver.update(m.uri, v, null, null) }.getOrDefault(0) > 0) n++
+        }
+        n
+    }
+
+    /** Turns a photo a quarter turn clockwise by changing its orientation tag. */
+    suspend fun rotate(ctx: Context, item: MediaItem): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            ctx.contentResolver.openFileDescriptor(item.uri, "rw")?.use { pfd ->
+                val exif = ExifInterface(pfd.fileDescriptor)
+                val next = (exif.rotationDegrees + 90) % 360
+                val tag = when (next) {
+                    90 -> ExifInterface.ORIENTATION_ROTATE_90
+                    180 -> ExifInterface.ORIENTATION_ROTATE_180
+                    270 -> ExifInterface.ORIENTATION_ROTATE_270
+                    else -> ExifInterface.ORIENTATION_NORMAL
+                }
+                exif.setAttribute(ExifInterface.TAG_ORIENTATION, tag.toString())
+                exif.saveAttributes()
+                true
+            } ?: false
+        }.getOrDefault(false)
+    }
+
+    fun canRotate(item: MediaItem): Boolean =
+        !item.isVideo && item.mime.lowercase() in setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
 
     /** Copies picked photos/videos into an album folder. Originals stay where they are. */
     suspend fun copyInto(ctx: Context, sources: List<Uri>, relativePath: String): Int =

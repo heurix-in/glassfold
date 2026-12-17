@@ -12,7 +12,7 @@ android {
         applicationId = "com.heurix.glassfold"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
+        versionCode = 3
         versionName = "2.0"
     }
 
@@ -72,6 +72,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    // Built-in video player and trimmer (same Media3 setup as Reelcut; local files only).
+    val media3 = "1.5.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

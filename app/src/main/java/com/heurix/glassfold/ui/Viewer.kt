@@ -1,6 +1,21 @@
 package com.heurix.glassfold.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.width
+import com.heurix.glassfold.data.AlbumKind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
@@ -67,22 +82,43 @@ import com.heurix.glassfold.data.Album
 import com.heurix.glassfold.data.MediaItem
 import kotlinx.coroutines.launch
 
+/** What the viewer's buttons do. */
+class ViewerActions(
+    val share: (MediaItem) -> Unit,
+    val delete: (MediaItem) -> Unit,
+    val favourite: (MediaItem, Boolean) -> Unit,
+    val edit: (MediaItem) -> Unit,
+    val rotate: (MediaItem) -> Unit,
+    val setAs: (MediaItem) -> Unit,
+    val restore: (MediaItem) -> Unit,
+    val deleteForever: (MediaItem) -> Unit,
+    val canRotate: (MediaItem) -> Boolean,
+)
+
 /** Full-screen photos: swipe between them, pinch or double-tap to zoom, tap to hide the bars. */
 @Composable
 fun Viewer(
     album: Album,
     start: Int,
+    favourites: Set<Long>,
     onBack: () -> Unit,
-    onPlay: (MediaItem) -> Unit,
-    onShare: (MediaItem) -> Unit,
-    onDelete: (MediaItem) -> Unit,
+    actions: ViewerActions,
+    onTrim: (MediaItem) -> Unit = {},
 ) {
     val items = album.items
     val pager = rememberPagerState(initialPage = start.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf<MediaItem?>(null) }
+    var playing by remember { mutableStateOf<MediaItem?>(null) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bin = album.kind == AlbumKind.Bin
+
+    BackHandler(enabled = playing != null || details != null) {
+        if (playing != null) playing = null else details = null
+    }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0D0D0F))) {
         HorizontalPager(
@@ -98,7 +134,7 @@ fun Viewer(
                 active = page == pager.currentPage,
                 onTap = { chrome = !chrome },
                 onZoomChange = { if (page == pager.currentPage) zoomed = it },
-                onPlay = { onPlay(item) },
+                onPlay = { playing = item },
             )
         }
 
@@ -116,7 +152,10 @@ fun Viewer(
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(current?.let { cardTitle(it) } ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color.White))
-                    Text(current?.let { cardMeta(it) } ?: "", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.White.copy(alpha = 0.78f)))
+                    Text(
+                        current?.let { if (bin) daysLeft(it) else cardMeta(it) } ?: "",
+                        style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.White.copy(alpha = 0.78f)),
+                    )
                 }
                 Text(
                     "${pager.currentPage + 1} / ${items.size}",
@@ -128,29 +167,86 @@ fun Viewer(
             Row(
                 Modifier.fillMaxWidth()
                     .background(Color(0xF0141416))
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = bottom + 8.dp),
+                    .padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = bottom + 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                BarButton("Share", Icons.Rounded.Share, Color.White, Modifier.weight(1f)) { current?.let(onShare) }
-                BarButton("Delete", Icons.Rounded.DeleteOutline, Color(0xFFFF6B61), Modifier.weight(1f)) { current?.let(onDelete) }
+                if (current == null) return@Row
+                if (bin) {
+                    BarButton("Restore", Icons.Rounded.RestoreFromTrash, Color.White, Modifier.weight(1f)) { actions.restore(current) }
+                    BarButton("Details", Icons.Outlined.Info, Color.White, Modifier.weight(1f)) { details = current }
+                    BarButton("Delete for good", Icons.Rounded.DeleteForever, Danger, Modifier.weight(1f)) { actions.deleteForever(current) }
+                } else {
+                    val fav = current.id in favourites
+                    BarButton(
+                        "Favourite",
+                        if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        if (fav) Color(0xFFFF7A90) else Color.White, Modifier.weight(1f),
+                    ) { actions.favourite(current, !fav) }
+                    BarButton("Share", Icons.Rounded.Share, Color.White, Modifier.weight(1f)) { actions.share(current) }
+                    BarButton(if (current.isVideo) "Trim" else "Edit", if (current.isVideo) Icons.Rounded.ContentCut else Icons.Rounded.Edit, Color.White, Modifier.weight(1f)) { actions.edit(current) }
+                    BarButton("Delete", Icons.Rounded.DeleteOutline, Danger, Modifier.weight(1f)) { actions.delete(current) }
+                    Box(Modifier.weight(1f)) {
+                        BarButton("More", Icons.Rounded.MoreHoriz, Color.White, Modifier.fillMaxWidth()) { more = true }
+                        DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                            if (actions.canRotate(current)) DropdownMenuItem(
+                                text = { MenuLine("Rotate") },
+                                leadingIcon = { Icon(Icons.Rounded.RotateRight, null) },
+                                onClick = { more = false; actions.rotate(current) },
+                            )
+                            if (!current.isVideo) DropdownMenuItem(
+                                text = { MenuLine("Set as wallpaper") },
+                                leadingIcon = { Icon(Icons.Rounded.Wallpaper, null) },
+                                onClick = { more = false; actions.setAs(current) },
+                            )
+                            DropdownMenuItem(
+                                text = { MenuLine("Details") },
+                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                onClick = { more = false; details = current },
+                            )
+                        }
+                    }
+                }
             }
+        }
+
+        Sheet(visible = details != null, onDismiss = { details = null }) {
+            details?.let { DetailsList(it, bin) }
+        }
+
+        playing?.let { v ->
+            VideoPlayer(v, onClose = { playing = null }, onTrim = if (bin) null else ({ playing = null; onTrim(v) }))
         }
     }
 }
 
-/** A big labelled button for the viewer's bottom bar. */
 @Composable
-private fun BarButton(label: String, icon: ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(28.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = tint))
+private fun MenuLine(s: String) = Text(s, style = TextStyle(fontFamily = Sans, fontSize = 16.sp, color = Ink))
+
+fun daysLeft(item: MediaItem): String {
+    if (item.expiresMs <= 0) return "In the recycle bin"
+    val d = ((item.expiresMs - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0)
+    return if (d <= 1) "Removed for good within a day" else "Removed for good in $d days"
+}
+
+@Composable
+private fun DetailsList(item: MediaItem, bin: Boolean) {
+    Text("Details", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = Ink))
+    Spacer(Modifier.height(14.dp))
+    val rows = buildList {
+        add("Name" to item.name)
+        add("Taken" to fullStamp(item))
+        add("Type" to extOf(item) + if (item.isVideo) " video" else " photo")
+        add("Size" to sizeText(item.size))
+        if (item.width > 0 && item.height > 0) add("Resolution" to "${item.width} × ${item.height}")
+        if (item.isVideo && item.durationMs > 0) add("Length" to duration(item.durationMs))
+        item.relativePath?.let { add("Folder" to it.trimEnd('/')) }
+        if (bin) add("Bin" to daysLeft(item))
+    }
+    rows.forEach { (k, v) ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+            Text(k, style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = Ink.copy(alpha = 0.6f)), modifier = Modifier.width(96.dp))
+            Text(v, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = Ink), modifier = Modifier.weight(1f))
+        }
     }
 }
 

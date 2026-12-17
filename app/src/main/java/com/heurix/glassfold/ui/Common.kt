@@ -1,6 +1,7 @@
 package com.heurix.glassfold.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.background
@@ -17,8 +18,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -36,28 +35,72 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import coil.size.Size
+import coil.transform.Transformation
 import com.heurix.glassfold.data.MediaItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-/** A heavily blurred version of a photo, used for the folder plate and glass. */
+/**
+ * A heavily blurred version of a photo, used for the folder plate and glass.
+ * The blur is done once on a tiny 40px copy (kept in Coil's memory cache), then simply scaled up,
+ * so scrolling never re-blurs anything frame by frame.
+ */
 @Composable
 fun BlurredImage(uri: Uri?, modifier: Modifier = Modifier, scale: Float = 1.35f, saturation: Float = 1.5f) {
     val ctx = LocalContext.current
-    val req = remember(uri) { ImageRequest.Builder(ctx).data(uri).size(48).crossfade(300).build() }
+    val req = remember(uri) {
+        ImageRequest.Builder(ctx).data(uri).size(40).transformations(SoftBlur).crossfade(250).build()
+    }
     val filter = remember(saturation) { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }) }
     AsyncImage(
         model = req,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        filterQuality = FilterQuality.High,
+        filterQuality = FilterQuality.Low,
         colorFilter = filter,
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(14.dp, BlurredEdgeTreatment.Unbounded) else Modifier),
+        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
     )
+}
+
+/** A cheap box blur for tiny bitmaps (a few hundred pixels), run once off the main thread by Coil. */
+private object SoftBlur : Transformation {
+    override val cacheKey: String = "softblur-3"
+
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
+        val w = input.width
+        val h = input.height
+        if (w < 2 || h < 2) return input
+        val src = IntArray(w * h)
+        input.copy(Bitmap.Config.ARGB_8888, false).getPixels(src, 0, w, 0, 0, w, h)
+        var a = src
+        var b = IntArray(w * h)
+        val r = 3
+        repeat(3) {
+            boxPass(a, b, w, h, r, horizontal = true)
+            boxPass(b, a, w, h, r, horizontal = false)
+        }
+        return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun boxPass(src: IntArray, dst: IntArray, w: Int, h: Int, r: Int, horizontal: Boolean) {
+        val lines = if (horizontal) h else w
+        val len = if (horizontal) w else h
+        for (line in 0 until lines) {
+            for (i in 0 until len) {
+                var rs = 0; var gs = 0; var bs = 0; var n = 0
+                for (d in -r..r) {
+                    val j = (i + d).coerceIn(0, len - 1)
+                    val p = if (horizontal) src[line * w + j] else src[j * w + line]
+                    rs += (p shr 16) and 0xFF; gs += (p shr 8) and 0xFF; bs += p and 0xFF; n++
+                }
+                val idx = if (horizontal) line * w + i else i * w + line
+                dst[idx] = (0xFF shl 24) or ((rs / n) shl 16) or ((gs / n) shl 8) or (bs / n)
+            }
+        }
+    }
 }
 
 enum class ButtonStyle { Dark, Light }

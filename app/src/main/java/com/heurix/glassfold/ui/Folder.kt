@@ -34,6 +34,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -92,6 +96,8 @@ fun AlbumFolder(
     album: Album,
     open: Boolean,
     locked: Boolean,
+    pinned: Boolean = false,
+    showButton: Boolean = true,
     onTap: () -> Unit,
     onOpenAlbum: () -> Unit,
     onCard: (Int) -> Unit,
@@ -249,10 +255,16 @@ fun AlbumFolder(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
                     .padding(start = pad, end = pad, bottom = pad * 0.8f),
             ) {
-                Text(
-                    album.name, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = nameSize, letterSpacing = (-0.2).sp, shadow = shadow),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (pinned) {
+                        Icon(Icons.Rounded.PushPin, "Pinned", tint = textColor, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        album.name, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = nameSize, letterSpacing = (-0.2).sp, shadow = shadow),
+                    )
+                }
                 Spacer(Modifier.height(1.dp))
                 Text(
                     if (locked) "Locked" else "${album.items.size} item${if (album.items.size == 1) "" else "s"}",
@@ -261,7 +273,7 @@ fun AlbumFolder(
                 )
             }
             val style = if (locked || album.isCamera) ButtonStyle.Dark else ButtonStyle.Light
-            GlossButton(
+            if (showButton) GlossButton(
                 size = btn, style = style, onClick = onButton,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = u * 14, end = u * 14).size(btn),
             ) {
@@ -321,13 +333,16 @@ private fun FanCard(
             .offset { IntOffset(((30f + x.value) * uPx).roundToInt(), ((36f + y.value) * uPx).roundToInt()) }
             .size(u * 280, u * 192)
             .graphicsLayer { rotationZ = r.value; this.alpha = alpha }
-            .shadow(u * 10, shape, ambientColor = Color(0x44000000), spotColor = Color(0x88000000))
+            .then(
+                if (fanned || k == 0) Modifier.shadow(u * 10, shape, ambientColor = Color(0x44000000), spotColor = Color(0x88000000))
+                else Modifier
+            )
             .clip(shape)
             .background(Color(0xFF222124))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
     ) {
         AsyncImage(
-            model = remember(item.uri) { ImageRequest.Builder(ctx).data(item.uri).size(720).build() },
+            model = remember(item.uri) { ImageRequest.Builder(ctx).data(item.uri).size(420).build() },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -368,23 +383,17 @@ private fun FanCard(
     }
 }
 
-/** Soft rainbow sheen shown on a locked folder. */
+/** Soft rainbow sheen shown on a locked folder. Drawn once, not animated, so it costs nothing while scrolling. */
 @Composable
 fun Holo(modifier: Modifier) {
-    val t = rememberInfiniteTransition(label = "holo")
-    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart), label = "p")
     Box(
-        modifier.drawBehind {
-            val w = size.width
-            val shift = p * w * 2f
-            drawRect(
-                Brush.linearGradient(
-                    listOf(Color.White, Color(0xFFF4F1FF), Color(0xFFE7FBF6), Color(0xFFFFF2FB), Color(0xFFF7F6FF), Color.White),
-                    start = Offset(-shift, 0f),
-                    end = Offset(-shift + w * 2f, size.height),
-                    tileMode = TileMode.Mirror,
-                )
+        modifier.drawWithCache {
+            val brush = Brush.linearGradient(
+                listOf(Color.White, Color(0xFFF4F1FF), Color(0xFFE7FBF6), Color(0xFFFFF2FB), Color(0xFFF7F6FF), Color.White),
+                start = Offset(0f, 0f),
+                end = Offset(size.width, size.height),
             )
+            onDrawBehind { drawRect(brush) }
         }
     )
 }
