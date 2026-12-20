@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Start-up timings written to the system log under the tag GalleryX (read by the speed test; nothing leaves the phone). */
+/** True while a list is being scrolled: background rescans wait for it to stop, so scrolling never competes with them. */
+object ScrollGate {
+    val busy = MutableStateFlow(false)
+}
+
 object Timing {
     fun sinceStart(): Long = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
     fun log(what: String) { android.util.Log.i("GalleryX", "$what | ${sinceStart()} ms after app start") }
@@ -90,7 +96,10 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun reload(debounceMs: Long = 0) {
         pending?.cancel()
         pending = viewModelScope.launch {
-            if (debounceMs > 0) delay(debounceMs)
+            if (debounceMs > 0) {
+                delay(debounceMs)
+                ScrollGate.busy.first { !it }
+            }
             val started = android.os.SystemClock.elapsedRealtime()
             val fresh = try {
                 MediaRepo.load(getApplication()).also {
@@ -163,6 +172,13 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun setPinned(id: Long, on: Boolean) {
         lib.setPinned(id, on)
         _pinned.value = lib.pinned
+    }
+
+    private val _smooth = MutableStateFlow(lib.smooth)
+    val smooth: StateFlow<Boolean> = _smooth.asStateFlow()
+    fun setSmooth(on: Boolean) {
+        lib.smooth = on
+        _smooth.value = on
     }
 
     fun setSort(s: SortBy) {

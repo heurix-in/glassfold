@@ -30,6 +30,11 @@ class Library(ctx: Context) {
     fun setHidden(id: Long, on: Boolean) = put("hidden", hidden.toMutableSet().apply { if (on) add(id) else remove(id) })
     fun setPinned(id: Long, on: Boolean) = put("pinned", pinned.toMutableSet().apply { if (on) add(id) else remove(id) })
 
+    /** Smooth mode: flat tinted glass instead of the live blur, for big libraries and older phones. On by default. */
+    var smooth: Boolean
+        get() = sp.getBoolean("smooth", true)
+        set(v) { sp.edit().putBoolean("smooth", v).apply() }
+
     var sort: SortBy
         get() = runCatching { SortBy.valueOf(sp.getString("sort", null) ?: "") }.getOrDefault(SortBy.Default)
         set(v) { sp.edit().putString("sort", v.name).apply() }

@@ -44,6 +44,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
+/** Smooth mode (Settings): folders skip the live blur and the heavy shadows. */
+val LocalSmooth = androidx.compose.runtime.staticCompositionLocalOf { true }
+
 /**
  * A heavily blurred version of a photo, used for the folder plate and glass.
  * The blur is done once on a tiny 40px copy (kept in Coil's memory cache), then simply scaled up,
@@ -108,7 +111,7 @@ enum class ButtonStyle { Dark, Light }
 
 /** The rounded square glossy button from the folders. */
 @Composable
-fun GlossButton(size: Dp, style: ButtonStyle, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun GlossButton(size: Dp, style: ButtonStyle, onClick: () -> Unit, modifier: Modifier = Modifier, flat: Boolean = false, content: @Composable () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val k by animateFloatAsState(if (pressed) 0.9f else 1f, spring(0.5f, 600f), label = "press")
@@ -119,7 +122,7 @@ fun GlossButton(size: Dp, style: ButtonStyle, onClick: () -> Unit, modifier: Mod
     Box(
         modifier
             .graphicsLayer { scaleX = k; scaleY = k }
-            .shadow(if (style == ButtonStyle.Dark) 10.dp else 6.dp, shape, ambientColor = Color(0x55000000), spotColor = Color(0x88000000))
+            .then(if (flat) Modifier else Modifier.shadow(if (style == ButtonStyle.Dark) 10.dp else 6.dp, shape, ambientColor = Color(0x55000000), spotColor = Color(0x88000000)))
             .clip(shape)
             .background(bg)
             .border(

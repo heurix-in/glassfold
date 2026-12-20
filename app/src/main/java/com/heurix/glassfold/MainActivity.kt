@@ -120,7 +120,11 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        val gate = androidx.lifecycle.ViewModelProvider(this)[GalleryViewModel::class.java]
+        setContent {
+            val smooth by gate.smooth.collectAsState()
+            androidx.compose.runtime.CompositionLocalProvider(com.heurix.glassfold.ui.LocalSmooth provides smooth) { App() }
+        }
         holdFirstFrame()
     }
 
@@ -570,7 +574,10 @@ class MainActivity : FragmentActivity() {
 
             Sheet(visible = settings, onDismiss = { settings = false }) {
                 val all = albums.orEmpty()
+                val smooth by vm.smooth.collectAsState()
                 SettingsSheet(
+                    smooth = smooth,
+                    onSmooth = { vm.setSmooth(it) },
                     sort = sort,
                     onSort = { vm.setSort(it) },
                     hidden = all.filter { it.id in hidden },
