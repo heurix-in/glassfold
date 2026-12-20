@@ -44,7 +44,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-/** Smooth mode (Settings): folders skip the live blur and the heavy shadows. */
+/** Smooth mode (Settings): closed folders are cached as one layer each and drawn without drop shadows. */
 val LocalSmooth = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**

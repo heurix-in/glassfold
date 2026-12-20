@@ -165,10 +165,10 @@ fun AlbumFolder(
                     else Modifier.shadow(u * 16, BackShape, clip = false, ambientColor = Color(0x33281E1E), spotColor = Color(0x66281E1E))
                 )
                 .clip(BackShape)
-                .background(if (smooth) tint.mix(Color.White, 0.35f) else Color(0xFFE6E3E8))
+                .background(Color(0xFFE6E3E8))
                 .combinedClickable(interactionSource = press, indication = null, onClick = onTap, onLongClick = onLongPress),
         ) {
-            if (!smooth) BlurredImage(cover?.uri, Modifier.fillMaxSize())
+            BlurredImage(cover?.uri, Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = if (dark) 0.08f else 0.35f)))
@@ -226,8 +226,7 @@ fun AlbumFolder(
                 ),
         ) {
             // The "glass": the same photo, blurred and washed, seen through the panel.
-            if (smooth) Box(Modifier.fillMaxSize().background(tint))
-            else BlurredImage(cover?.uri, Modifier.fillMaxSize(), scale = 1.6f, saturation = 1.7f)
+            BlurredImage(cover?.uri, Modifier.fillMaxSize(), scale = 1.6f, saturation = 1.7f)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(glassTop, glassBottom))))
             Box(
                 Modifier.fillMaxSize().drawBehind {
@@ -268,8 +267,7 @@ fun AlbumFolder(
                 )
             )
             val textColor = if (textLight) Color.White else Ink
-            // Blurred text shadows are costly to draw; the scrim above already keeps the text readable in smooth mode.
-            val shadow = if (smooth) null else Shadow(
+            val shadow = Shadow(
                 color = if (textLight) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.8f),
                 offset = Offset(0f, 1f), blurRadius = 6f,
             )
@@ -385,7 +383,7 @@ private fun FanCard(
                 Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f), 0.42f to Color.Black.copy(alpha = 0.12f), 0.6f to Color.Transparent)
             )
         )
-        val capShadow = if (smooth) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 4f)
+        val capShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 4f)
         val titleSize = with(LocalDensity.current) { (u * 14f).coerceIn(11.dp, 14.dp).toSp() }
         if (compact) {
             Text(

@@ -70,7 +70,7 @@ fun ColumnScope.SettingsSheet(
             Column(Modifier.weight(1f)) {
                 Text("Smooth mode", style = rowText.copy(fontWeight = FontWeight.Medium))
                 Text(
-                    "Flat tinted glass instead of the live blur, so albums scroll smoothly. Turn off for the full frosted look.",
+                    "Each folder is drawn once and simply moved as you scroll, without the soft drop shadows. Turn off to bring the shadows back (scrolling gets heavier).",
                     style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)),
                 )
             }

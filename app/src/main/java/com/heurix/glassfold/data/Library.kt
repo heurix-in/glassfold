@@ -30,7 +30,7 @@ class Library(ctx: Context) {
     fun setHidden(id: Long, on: Boolean) = put("hidden", hidden.toMutableSet().apply { if (on) add(id) else remove(id) })
     fun setPinned(id: Long, on: Boolean) = put("pinned", pinned.toMutableSet().apply { if (on) add(id) else remove(id) })
 
-    /** Smooth mode: flat tinted glass instead of the live blur, for big libraries and older phones. On by default. */
+    /** Smooth mode: folders drawn once into their own layer and moved while scrolling, without drop shadows. On by default. */
     var smooth: Boolean
         get() = sp.getBoolean("smooth", true)
         set(v) { sp.edit().putBoolean("smooth", v).apply() }
