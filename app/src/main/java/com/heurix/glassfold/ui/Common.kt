@@ -44,8 +44,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-/** Smooth mode (Settings): closed folders are cached as one layer each and drawn without drop shadows. */
-val LocalSmooth = androidx.compose.runtime.staticCompositionLocalOf { true }
+/** How folders are drawn (Settings > Look). */
+val LocalFolderLook = androidx.compose.runtime.staticCompositionLocalOf { com.heurix.glassfold.data.FolderLook.Smooth }
 
 /**
  * A heavily blurred version of a photo, used for the folder plate and glass.

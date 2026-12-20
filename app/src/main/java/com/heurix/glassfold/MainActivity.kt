@@ -122,8 +122,8 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         val gate = androidx.lifecycle.ViewModelProvider(this)[GalleryViewModel::class.java]
         setContent {
-            val smooth by gate.smooth.collectAsState()
-            androidx.compose.runtime.CompositionLocalProvider(com.heurix.glassfold.ui.LocalSmooth provides smooth) { App() }
+            val look by gate.look.collectAsState()
+            androidx.compose.runtime.CompositionLocalProvider(com.heurix.glassfold.ui.LocalFolderLook provides look) { App() }
         }
         holdFirstFrame()
     }
@@ -574,10 +574,10 @@ class MainActivity : FragmentActivity() {
 
             Sheet(visible = settings, onDismiss = { settings = false }) {
                 val all = albums.orEmpty()
-                val smooth by vm.smooth.collectAsState()
+                val look by vm.look.collectAsState()
                 SettingsSheet(
-                    smooth = smooth,
-                    onSmooth = { vm.setSmooth(it) },
+                    look = look,
+                    onLook = { vm.setLook(it) },
                     sort = sort,
                     onSort = { vm.setSort(it) },
                     hidden = all.filter { it.id in hidden },
