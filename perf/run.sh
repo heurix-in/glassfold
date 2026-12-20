@@ -61,10 +61,10 @@ gfx_summary() {
   grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Slow UI thread|Number Slow bitmap uploads|Number Frozen frames" "$1" | head -9 | sed 's/^/    /'
 }
 
-set_smooth_off() {
+set_look() { # $1 = Smooth, Frosted or Full
   adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
   local d=/data/data/$PKG/shared_prefs f=/data/data/$PKG/shared_prefs/library.xml
-  adb shell "mkdir -p $d; if [ -f $f ]; then sed -i 's#</map>#<boolean name=\"smooth\" value=\"false\" /></map>#' $f; else echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"smooth\" value=\"false\" /></map>' > $f; fi; chown -R \$(stat -c %u:%g /data/data/$PKG) $d; restorecon -R $d"
+  adb shell "mkdir -p $d; if [ -f $f ]; then sed -i 's#</map>#<string name=\"look\">$1</string></map>#' $f; else echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><string name=\"look\">$1</string></map>' > $f; fi; chown -R \$(stat -c %u:%g /data/data/$PKG) $d; restorecon -R $d"
   adb shell cat $f | tee -a $R/summary.txt
 }
 
@@ -84,7 +84,7 @@ measure() {
   sleep 60
   adb exec-out screencap -p > $R/$L-0-first-open.png
   adb shell am force-stop $PKG
-  [ -n "$glass" ] && set_smooth_off
+  [ -n "$glass" ] && set_look $glass
   sleep 2
 
   # Open again, as on any normal day.
@@ -119,6 +119,6 @@ measure() {
 
 measure old.apk old-2.2
 measure new.apk new-2.3-smooth
-measure new.apk new-2.3-full-glass glass
+measure new.apk new-2.3-frosted Frosted
 log ""
 log "done"
