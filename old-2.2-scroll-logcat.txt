@@ -1,0 +1,61 @@
+--------- beginning of system
+12-20 13:28:48.636   565   599 D ActivityManager: freezer override set to true
+12-20 13:28:48.638   565   599 D ActivityManager: freezer override set to false
+--------- beginning of main
+12-20 13:28:48.733  2612  2631 D EGL_emulation: app_time_stats: avg=4186.74ms min=77.89ms max=16075.46ms count=4
+12-20 13:28:49.779  2612  2631 D EGL_emulation: app_time_stats: avg=103.79ms min=62.71ms max=313.12ms count=10
+12-20 13:28:50.788  2612  2631 D EGL_emulation: app_time_stats: avg=100.00ms min=62.55ms max=230.72ms count=10
+12-20 13:28:51.851  2612  2631 D EGL_emulation: app_time_stats: avg=80.89ms min=62.04ms max=217.80ms count=13
+12-20 13:28:52.938  2612  2631 D EGL_emulation: app_time_stats: avg=97.90ms min=62.79ms max=249.66ms count=11
+12-20 13:28:53.997  2612  2631 D EGL_emulation: app_time_stats: avg=80.37ms min=63.01ms max=216.78ms count=13
+12-20 13:28:55.056  2612  2631 D EGL_emulation: app_time_stats: avg=80.90ms min=63.27ms max=199.45ms count=13
+12-20 13:28:56.091  2612  2631 D EGL_emulation: app_time_stats: avg=70.60ms min=61.95ms max=101.45ms count=14
+12-20 13:28:56.997   386   435 D goldfish-address-space: claimShared: Ask to claim region [0x3feafb000 0x3fee1b000]
+12-20 13:28:57.004   194   194 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-20 13:28:57.004  2732  2733 I Gralloc4: mapper 4.x is not supported
+12-20 13:28:57.009  2732  2733 D HostConnection: createUnique: call
+12-20 13:28:57.009  2732  2733 D HostConnection: HostConnection::get() New Host Connection established 0x73817bcae910, tid 2733
+12-20 13:28:57.009  2732  2733 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-20 13:28:57.010  2732  2733 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-20 13:28:57.017  2732  2733 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-20 13:28:57.372  2612  2631 D EGL_emulation: app_time_stats: avg=105.67ms min=62.16ms max=468.03ms count=12
+12-20 13:28:58.701  2612  2631 D EGL_emulation: app_time_stats: avg=131.64ms min=62.96ms max=394.89ms count=10
+12-20 13:28:59.695   817   969 D EGL_emulation: app_time_stats: avg=4499.92ms min=1.24ms max=26984.03ms count=6
+12-20 13:29:00.079  2612  2631 D EGL_emulation: app_time_stats: avg=137.26ms min=60.04ms max=400.47ms count=10
+12-20 13:29:01.089  2612  2631 D EGL_emulation: app_time_stats: avg=110.61ms min=59.42ms max=423.09ms count=9
+12-20 13:29:02.140  2612  2631 D EGL_emulation: app_time_stats: avg=174.86ms min=65.60ms max=402.07ms count=6
+12-20 13:29:03.487  2612  2631 D EGL_emulation: app_time_stats: avg=133.78ms min=58.80ms max=397.99ms count=10
+12-20 13:29:04.885  2612  2631 D EGL_emulation: app_time_stats: avg=153.74ms min=62.88ms max=476.91ms count=9
+12-20 13:29:04.970  2612  2612 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10105; state: ENABLED
+12-20 13:29:05.515   565   599 D ActivityManager: freezer override set to true
+12-20 13:29:05.929  2612  2631 D EGL_emulation: app_time_stats: avg=345.79ms min=70.35ms max=887.65ms count=3
+12-20 13:29:05.930  2612  2612 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-20 13:29:06.005  2612  2625 I OpenGLRenderer: Davey! duration=980ms; Flags=0, FrameTimelineVsyncId=1615, IntendedVsync=243408840912, Vsync=243475507576, InputEventId=-814636728, HandleInputStart=243484242358, AnimationStart=243485107444, PerformTraversalsStart=243486300617, DrawStart=243486326305, FrameDeadline=243442174244, FrameInterval=243484240906, FrameStartTime=16666666, SyncQueued=243486516949, SyncStart=243558281552, IssueDrawCommandsStart=243558408010, SwapBuffers=244354929764, FrameCompleted=244461604308, DequeueBufferDuration=4747, QueueBufferDuration=2411905, GpuCompleted=244461604308, SwapBuffersCompleted=244445920209, DisplayPresentTime=64, 
+12-20 13:29:06.069   565   599 D ActivityManager: freezer override set to false
+12-20 13:29:06.102   565   599 D ActivityManager: freezer override set to true
+12-20 13:29:06.144  2612  2625 I OpenGLRenderer: Davey! duration=932ms; Flags=0, FrameTimelineVsyncId=1621, IntendedVsync=243575507572, Vsync=244442174204, InputEventId=0, HandleInputStart=244446869901, AnimationStart=244446870191, PerformTraversalsStart=244446870482, DrawStart=244446899114, FrameDeadline=243608840904, FrameInterval=244446826256, FrameStartTime=16666666, SyncQueued=244447122246, SyncStart=244521741482, IssueDrawCommandsStart=244521895841, SwapBuffers=244527385154, FrameCompleted=244582268875, DequeueBufferDuration=3034, QueueBufferDuration=370000, GpuCompleted=244582205570, SwapBuffersCompleted=244582268875, DisplayPresentTime=64, 
+12-20 13:29:06.148   565   599 D ActivityManager: freezer override set to false
+12-20 13:29:06.188   565   599 D ActivityManager: freezer override set to true
+12-20 13:29:06.190   565   599 D ActivityManager: freezer override set to false
+12-20 13:29:07.022  2612  2631 D EGL_emulation: app_time_stats: avg=98.66ms min=60.62ms max=300.20ms count=11
+12-20 13:29:08.074  2612  2631 D EGL_emulation: app_time_stats: avg=94.94ms min=63.33ms max=371.39ms count=11
+12-20 13:29:09.144  2612  2631 D EGL_emulation: app_time_stats: avg=151.22ms min=61.58ms max=375.15ms count=7
+12-20 13:29:10.173  2612  2631 D EGL_emulation: app_time_stats: avg=91.26ms min=61.48ms max=339.61ms count=11
+12-20 13:29:11.232  2612  2631 D EGL_emulation: app_time_stats: avg=175.74ms min=57.67ms max=432.08ms count=6
+--------- beginning of kernel
+12-20 13:29:12.033     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-20 13:29:12.264  2612  2631 D EGL_emulation: app_time_stats: avg=92.62ms min=64.59ms max=337.88ms count=11
+12-20 13:29:13.321  2612  2631 D EGL_emulation: app_time_stats: avg=150.06ms min=60.58ms max=365.53ms count=7
+12-20 13:29:14.356  2612  2631 D EGL_emulation: app_time_stats: avg=93.02ms min=59.57ms max=333.18ms count=11
+12-20 13:29:15.404  2612  2631 D EGL_emulation: app_time_stats: avg=148.59ms min=62.77ms max=368.23ms count=7
+12-20 13:29:16.456  2612  2631 D EGL_emulation: app_time_stats: avg=95.49ms min=62.48ms max=348.95ms count=11
+12-20 13:29:17.488  2612  2631 D EGL_emulation: app_time_stats: avg=146.41ms min=61.71ms max=347.35ms count=7
+12-20 13:29:18.555  2612  2631 D EGL_emulation: app_time_stats: avg=95.92ms min=62.72ms max=361.60ms count=11
+12-20 13:29:19.585  2612  2631 D EGL_emulation: app_time_stats: avg=146.74ms min=60.89ms max=336.73ms count=7
+12-20 13:29:20.620  2612  2631 D EGL_emulation: app_time_stats: avg=92.94ms min=62.87ms max=338.50ms count=11
+12-20 13:29:21.640  2612  2631 D EGL_emulation: app_time_stats: avg=144.52ms min=62.30ms max=357.51ms count=7
+12-20 13:29:22.643  2612  2631 D EGL_emulation: app_time_stats: avg=110.12ms min=61.77ms max=433.49ms count=9
+12-20 13:29:22.960   565   599 D ActivityManager: freezer override set to true
+12-20 13:29:22.964   565   599 D ActivityManager: freezer override set to false
+12-20 13:29:22.975   565   599 D ActivityManager: freezer override set to true
+12-20 13:29:22.977   565   599 D ActivityManager: freezer override set to false

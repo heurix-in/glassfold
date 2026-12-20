@@ -1,0 +1,115 @@
+New build: Gallery X APK from 9fdd8c9
+Old build: Keep Gallery X 2.2 for the speed test
+Emulator: Android 12, screen 640x1280
+Putting the test photos on the emulator
+  photos Android knows about: 33330
+  photos Android knows about: 34946
+  photos Android knows about: 34988
+
+=== old-2.2 ===
+  open log:
+    GalleryX: launch cache: 103 albums | 79 ms after app start
+    GalleryX: albums on screen: 103 | 123 ms after app start
+    GalleryX: albums on screen: 103 | 1687 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s713ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s713ms
+    GalleryX: full scan: 103 albums, 34988 items, took 1615 ms | 1691 ms after app start
+  scroll round 1 (pictures loading for the first time):
+    Total frames rendered: 156
+    Janky frames: 156 (100.00%)
+    Janky frames (legacy): 156 (100.00%)
+    50th percentile: 101ms
+    90th percentile: 150ms
+    95th percentile: 150ms
+    99th percentile: 900ms
+    Number Slow UI thread: 57
+    Number Slow bitmap uploads: 0
+    app thread too slow in 37% of frames (57 of 156); picture uploads slow in 0; drawing too slow in 100%
+  scroll round 2 (second pass):
+    Total frames rendered: 145
+    Janky frames: 145 (100.00%)
+    Janky frames (legacy): 145 (100.00%)
+    50th percentile: 93ms
+    90th percentile: 150ms
+    95th percentile: 150ms
+    99th percentile: 150ms
+    Number Slow UI thread: 62
+    Number Slow bitmap uploads: 0
+    app thread too slow in 43% of frames (62 of 145); picture uploads slow in 0; drawing too slow in 100%
+  photo rescans while scrolling: 0
+  app memory clean-ups (GC) while scrolling: 0
+  round1: last 120 frames: app thread median 31.4 ms (90% under 67.5 ms), drawing median 70.3 ms (90% under 85.1 ms)
+  round2: last 120 frames: app thread median 27.7 ms (90% under 66.1 ms), drawing median 70.5 ms (90% under 81.6 ms)
+
+=== new-2.3-smooth ===
+  open log:
+    GalleryX: launch cache: 103 albums | 76 ms after app start
+    GalleryX: albums on screen: 103 | 121 ms after app start
+    GalleryX: albums on screen: 103 | 1741 ms after app start
+    GalleryX: full scan: 103 albums, 34988 items, took 1671 ms | 1744 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s763ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s763ms
+  scroll round 1 (pictures loading for the first time):
+    Total frames rendered: 860
+    Janky frames: 109 (12.67%)
+    Janky frames (legacy): 439 (51.05%)
+    50th percentile: 17ms
+    90th percentile: 29ms
+    95th percentile: 32ms
+    99th percentile: 36ms
+    Number Slow UI thread: 3
+    Number Slow bitmap uploads: 0
+    app thread too slow in 0% of frames (3 of 860); picture uploads slow in 0; drawing too slow in 12%
+  scroll round 2 (second pass):
+    Total frames rendered: 845
+    Janky frames: 117 (13.85%)
+    Janky frames (legacy): 390 (46.15%)
+    50th percentile: 17ms
+    90th percentile: 30ms
+    95th percentile: 32ms
+    99th percentile: 42ms
+    Number Slow UI thread: 14
+    Number Slow bitmap uploads: 0
+    app thread too slow in 2% of frames (14 of 845); picture uploads slow in 0; drawing too slow in 13%
+  photo rescans while scrolling: 0
+  app memory clean-ups (GC) while scrolling: 0
+  round1: last 120 frames: app thread median 1.0 ms (90% under 4.0 ms), drawing median 16.6 ms (90% under 25.6 ms)
+  round2: last 120 frames: app thread median 1.0 ms (90% under 3.7 ms), drawing median 16.5 ms (90% under 25.7 ms)
+
+=== new-2.3-frosted ===
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="look">Frosted</string></map>
+  open log:
+    GalleryX: launch cache: 103 albums | 95 ms after app start
+    GalleryX: albums on screen: 103 | 157 ms after app start
+    GalleryX: albums on screen: 103 | 1707 ms after app start
+    GalleryX: full scan: 103 albums, 34988 items, took 1623 ms | 1710 ms after app start
+    Displayed com.heurix.glassfold/.MainActivity: +1s758ms
+    Fully drawn com.heurix.glassfold/.MainActivity: +1s758ms
+  scroll round 1 (pictures loading for the first time):
+    Total frames rendered: 520
+    Janky frames: 436 (83.85%)
+    Janky frames (legacy): 481 (92.50%)
+    50th percentile: 34ms
+    90th percentile: 113ms
+    95th percentile: 129ms
+    99th percentile: 150ms
+    Number Slow UI thread: 181
+    Number Slow bitmap uploads: 0
+    app thread too slow in 35% of frames (181 of 520); picture uploads slow in 0; drawing too slow in 80%
+  scroll round 2 (second pass):
+    Total frames rendered: 666
+    Janky frames: 514 (77.18%)
+    Janky frames (legacy): 615 (92.34%)
+    50th percentile: 28ms
+    90th percentile: 53ms
+    95th percentile: 65ms
+    99th percentile: 109ms
+    Number Slow UI thread: 164
+    Number Slow bitmap uploads: 0
+    app thread too slow in 25% of frames (164 of 666); picture uploads slow in 0; drawing too slow in 71%
+  photo rescans while scrolling: 0
+  app memory clean-ups (GC) while scrolling: 1
+  round1: last 120 frames: app thread median 7.1 ms (90% under 19.0 ms), drawing median 21.3 ms (90% under 30.0 ms)
+  round2: last 120 frames: app thread median 4.3 ms (90% under 17.5 ms), drawing median 18.1 ms (90% under 31.5 ms)
+
+done
