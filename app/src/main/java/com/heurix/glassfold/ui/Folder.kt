@@ -118,7 +118,9 @@ fun AlbumFolder(
     val textLight = dark
     val tint = look?.color ?: Color(0xFFE4E2E8)
     val fanned = open && !locked
-    val smooth = LocalSmooth.current
+    val folderLook = LocalFolderLook.current
+    val cached = folderLook != com.heurix.glassfold.data.FolderLook.Full   // drawn once into a layer, no drop shadows
+    val flat = folderLook == com.heurix.glassfold.data.FolderLook.Smooth   // tinted glass, no blurred photo
 
     // Cards that were there when the folder first appeared sit still; only photos added later drop in from above.
     val firstCards = remember { album.items.take(4).mapTo(HashSet()) { it.id } }
@@ -131,18 +133,18 @@ fun AlbumFolder(
     val topTarget = if (dark) tint.mix(Color.White, 0.25f).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.6f)
     val bottomTarget = if (dark) Color(0xFF140A10).copy(alpha = 0.88f) else tint.copy(alpha = 0.3f)
     val blobTarget = if (dark) tint.mix(Color.White, 0.3f).copy(alpha = 0.32f) else tint.copy(alpha = 0.5f)
-    // Smooth mode uses the colours as they are; the full look eases them in.
-    val glassTop = if (smooth) topTarget else animateColorAsState(topTarget, tween(500), label = "gt").value
-    val glassBottom = if (smooth) bottomTarget else animateColorAsState(bottomTarget, tween(500), label = "gb").value
-    val blob = if (smooth) blobTarget else animateColorAsState(blobTarget, tween(500), label = "blob").value
+    // The lighter looks use the colours as they are; the full look eases them in.
+    val glassTop = if (cached) topTarget else animateColorAsState(topTarget, tween(500), label = "gt").value
+    val glassBottom = if (cached) bottomTarget else animateColorAsState(bottomTarget, tween(500), label = "gb").value
+    val blob = if (cached) blobTarget else animateColorAsState(blobTarget, tween(500), label = "blob").value
 
     val press = remember { MutableInteractionSource() }
 
     Box(
         modifier.width(width).height(width * (272f / 340f))
-            // Smooth mode: a closed folder is drawn once into its own picture, and scrolling just moves that picture,
-            // instead of redrawing every layer, curve and clip of the folder on each frame.
-            .then(if (smooth && !fanned) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
+            // Smooth and Frosted: a closed folder is drawn once into its own picture, and scrolling just moves that
+            // picture, instead of redrawing every layer, curve, shadow and clip of the folder on each frame.
+            .then(if (cached && !fanned) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
     ) {
         val maxWidth = width
         val u: Dp = maxWidth / 340f
@@ -161,14 +163,14 @@ fun AlbumFolder(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (smooth) Modifier.border(1.dp, Color(0x1A281E1E), BackShape)
+                    if (cached) Modifier.border(1.dp, Color(0x1A281E1E), BackShape)
                     else Modifier.shadow(u * 16, BackShape, clip = false, ambientColor = Color(0x33281E1E), spotColor = Color(0x66281E1E))
                 )
                 .clip(BackShape)
-                .background(Color(0xFFE6E3E8))
+                .background(if (flat) tint.mix(Color.White, 0.35f) else Color(0xFFE6E3E8))
                 .combinedClickable(interactionSource = press, indication = null, onClick = onTap, onLongClick = onLongPress),
         ) {
-            BlurredImage(cover?.uri, Modifier.fillMaxSize())
+            if (!flat) BlurredImage(cover?.uri, Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = if (dark) 0.08f else 0.35f)))
@@ -189,7 +191,8 @@ fun AlbumFolder(
                     fanned = fanned,
                     fan = { fanS.value },
                     lock = { lockS.value },
-                    smooth = smooth,
+                    cached = cached,
+                    flat = flat,
                     dropIn = item.id !in firstCards,
                     u = u,
                     uPx = uPx,
@@ -214,7 +217,7 @@ fun AlbumFolder(
                     cameraDistance = 14f * density.density
                 }
                 .then(
-                    if (smooth) Modifier
+                    if (cached) Modifier
                     else Modifier.shadow(u * 14, FrontShape, clip = false, ambientColor = Color(0x22281E1E), spotColor = Color(0x55281E1E))
                 )
                 .clip(FrontShape)
@@ -226,7 +229,8 @@ fun AlbumFolder(
                 ),
         ) {
             // The "glass": the same photo, blurred and washed, seen through the panel.
-            BlurredImage(cover?.uri, Modifier.fillMaxSize(), scale = 1.6f, saturation = 1.7f)
+            if (flat) Box(Modifier.fillMaxSize().background(tint))
+            else BlurredImage(cover?.uri, Modifier.fillMaxSize(), scale = 1.6f, saturation = 1.7f)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(glassTop, glassBottom))))
             Box(
                 Modifier.fillMaxSize().drawBehind {
@@ -267,7 +271,7 @@ fun AlbumFolder(
                 )
             )
             val textColor = if (textLight) Color.White else Ink
-            val shadow = Shadow(
+            val shadow = if (flat) null else Shadow(
                 color = if (textLight) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.8f),
                 offset = Offset(0f, 1f), blurRadius = 6f,
             )
@@ -295,7 +299,7 @@ fun AlbumFolder(
             }
             val style = if (locked || album.isCamera) ButtonStyle.Dark else ButtonStyle.Light
             if (showButton) GlossButton(
-                size = btn, style = style, onClick = onButton, flat = smooth,
+                size = btn, style = style, onClick = onButton, flat = cached,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = u * 14, end = u * 14).size(btn),
             ) {
                 Icon(
@@ -324,7 +328,8 @@ private fun FanCard(
     fanned: Boolean,
     fan: () -> Float,
     lock: () -> Float,
-    smooth: Boolean,
+    cached: Boolean,
+    flat: Boolean,
     dropIn: Boolean,
     u: Dp,
     uPx: Float,
@@ -357,7 +362,7 @@ private fun FanCard(
                 alpha = 1f - lock()
             }
             .then(
-                if (fanned || (front && !smooth)) Modifier.shadow(u * 10, shape, ambientColor = Color(0x44000000), spotColor = Color(0x88000000))
+                if (fanned || (front && !cached)) Modifier.shadow(u * 10, shape, ambientColor = Color(0x44000000), spotColor = Color(0x88000000))
                 else Modifier
             )
             .clip(shape)
@@ -383,7 +388,7 @@ private fun FanCard(
                 Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f), 0.42f to Color.Black.copy(alpha = 0.12f), 0.6f to Color.Transparent)
             )
         )
-        val capShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 4f)
+        val capShadow = if (flat) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 4f)
         val titleSize = with(LocalDensity.current) { (u * 14f).coerceIn(11.dp, 14.dp).toSp() }
         if (compact) {
             Text(

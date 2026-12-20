@@ -50,8 +50,8 @@ private val groupText = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Sem
 /** Sort order and the list of hidden albums. */
 @Composable
 fun ColumnScope.SettingsSheet(
-    smooth: Boolean,
-    onSmooth: (Boolean) -> Unit,
+    look: com.heurix.glassfold.data.FolderLook,
+    onLook: (com.heurix.glassfold.data.FolderLook) -> Unit,
     sort: SortBy,
     onSort: (SortBy) -> Unit,
     hidden: List<Album>,
@@ -62,20 +62,20 @@ fun ColumnScope.SettingsSheet(
     Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
         Text("LOOK", style = groupText)
         Spacer(Modifier.height(6.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onSmooth(!smooth) }
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Smooth mode", style = rowText.copy(fontWeight = FontWeight.Medium))
-                Text(
-                    "Each folder is drawn once and simply moved as you scroll, without the soft drop shadows. Turn off to bring the shadows back (scrolling gets heavier).",
-                    style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)),
-                )
+        com.heurix.glassfold.data.FolderLook.entries.forEach { l ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onLook(l) }
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(l.label, style = rowText.copy(fontWeight = FontWeight.Medium))
+                    Text(l.note, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)))
+                }
+                Spacer(Modifier.width(12.dp))
+                if (l == look) Icon(Icons.Rounded.Check, "Chosen", tint = Ink, modifier = Modifier.size(22.dp))
+                else Spacer(Modifier.size(22.dp))
             }
-            Spacer(Modifier.width(12.dp))
-            androidx.compose.material3.Switch(checked = smooth, onCheckedChange = onSmooth)
         }
         Spacer(Modifier.height(18.dp))
         Text("SORT ALBUMS BY", style = groupText)

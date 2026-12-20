@@ -2,6 +2,13 @@ package com.heurix.glassfold.data
 
 import android.content.Context
 
+/** How the album folders are drawn, from lightest to heaviest. */
+enum class FolderLook(val label: String, val note: String) {
+    Smooth("Smooth", "Tinted glass. Each folder is drawn once and just moved as you scroll. Smoothest."),
+    Frosted("Frosted", "The blurred photo glass, drawn once per folder, without drop shadows."),
+    Full("Full", "Blurred glass and soft drop shadows, redrawn every frame. Heaviest on big libraries."),
+}
+
 enum class SortBy(val label: String) {
     Default("Camera first, then newest"),
     Name("Name, A to Z"),
@@ -30,10 +37,10 @@ class Library(ctx: Context) {
     fun setHidden(id: Long, on: Boolean) = put("hidden", hidden.toMutableSet().apply { if (on) add(id) else remove(id) })
     fun setPinned(id: Long, on: Boolean) = put("pinned", pinned.toMutableSet().apply { if (on) add(id) else remove(id) })
 
-    /** Smooth mode: folders drawn once into their own layer and moved while scrolling, without drop shadows. On by default. */
-    var smooth: Boolean
-        get() = sp.getBoolean("smooth", true)
-        set(v) { sp.edit().putBoolean("smooth", v).apply() }
+    /** How the folders are drawn; Smooth unless the person picks another. */
+    var look: FolderLook
+        get() = runCatching { FolderLook.valueOf(sp.getString("look", null) ?: "") }.getOrDefault(FolderLook.Smooth)
+        set(v) { sp.edit().putString("look", v.name).apply() }
 
     var sort: SortBy
         get() = runCatching { SortBy.valueOf(sp.getString("sort", null) ?: "") }.getOrDefault(SortBy.Default)

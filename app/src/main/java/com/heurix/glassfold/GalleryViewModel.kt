@@ -174,11 +174,11 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         _pinned.value = lib.pinned
     }
 
-    private val _smooth = MutableStateFlow(lib.smooth)
-    val smooth: StateFlow<Boolean> = _smooth.asStateFlow()
-    fun setSmooth(on: Boolean) {
-        lib.smooth = on
-        _smooth.value = on
+    private val _look = MutableStateFlow(lib.look)
+    val look: StateFlow<com.heurix.glassfold.data.FolderLook> = _look.asStateFlow()
+    fun setLook(l: com.heurix.glassfold.data.FolderLook) {
+        lib.look = l
+        _look.value = l
     }
 
     fun setSort(s: SortBy) {
