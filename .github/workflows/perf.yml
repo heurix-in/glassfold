@@ -10,7 +10,7 @@ permissions:
 jobs:
   perf:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +24,7 @@ jobs:
         run: |
           git fetch --depth 1 origin apk:refs/remotes/origin/apk perf-baseline:refs/remotes/origin/perf-baseline
           git show origin/apk:GalleryX.apk > new.apk
-          git show origin/perf-baseline:GalleryX-2.1.apk > old.apk
+          git show origin/perf-baseline:GalleryX-2.2.apk > old.apk
           mkdir -p results
           echo "New build: $(git log -1 --format=%s origin/apk)" | tee results/summary.txt
           echo "Old build: $(git log -1 --format=%s origin/perf-baseline)" | tee -a results/summary.txt
@@ -42,7 +42,7 @@ jobs:
           arch: x86_64
           target: default
           ram-size: 4096M
-          disk-size: 6000M
+          disk-size: 8000M
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: false

@@ -12,6 +12,10 @@ adb wait-for-device
 adb shell svc power stayon true
 adb shell settings put system screen_off_timeout 1800000
 adb shell input keyevent 82
+# Phone-like screen: about 384 dp wide, so two folders to a row as on a real phone.
+adb shell wm size 720x1560
+adb shell wm density 300
+sleep 2
 SIZE=$(adb shell wm size | tr -d '\r' | awk '{print $3}' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}; X=$((W / 2))
 log "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), screen $SIZE"
@@ -20,29 +24,33 @@ count_media() { adb shell content query --uri content://media/external/images/me
 scan() {
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
   local want=$1 last=-1 n=0 i
-  for i in $(seq 1 90); do
+  for i in $(seq 1 240); do
     n=$(count_media)
     [ "$n" -ge "$want" ] && break
-    sleep 4
+    sleep 5
   done
   log "  photos Android knows about: $n"
 }
 
 log "Putting the test photos on the emulator"
-adb push photos/tiny/DCIM /sdcard/ >/dev/null
-adb push photos/tiny/Pictures /sdcard/ >/dev/null
-scan 6060
+push_tree() { # $1 = local folder holding DCIM/Pictures/...; copied as one tar file, unpacked on the phone
+  (cd "$1" && tar -cf /tmp/p.tar .)
+  adb push /tmp/p.tar /sdcard/p.tar >/dev/null
+  adb shell "cd /sdcard && tar -xf p.tar && rm p.tar"
+}
+mkdir -p /tmp/t1 /tmp/t2
+cp -r photos/tiny/DCIM photos/tiny/Pictures /tmp/t1/
+push_tree /tmp/t1
+scan 33000
 sleep 2
-adb push photos/big/DCIM /sdcard/ >/dev/null
-adb push photos/big/Pictures /sdcard/ >/dev/null
-scan 7676
-sleep 2
-adb shell mkdir -p /sdcard/Android/media/com.whatsapp
-adb push "photos/tiny/late/Android/media/com.whatsapp/WhatsApp" /sdcard/Android/media/com.whatsapp/ >/dev/null
-adb push "photos/big/late/Android/media/com.whatsapp/WhatsApp" /sdcard/Android/media/com.whatsapp/ >/dev/null
-adb push "photos/tiny/late/WhatsApp" /sdcard/ >/dev/null
-adb push "photos/big/late/WhatsApp" /sdcard/ >/dev/null
-scan 7718
+cp -r photos/big/DCIM photos/big/Pictures /tmp/t2/
+push_tree /tmp/t2
+scan 34600
+mkdir -p /tmp/t3/Android/media/com.whatsapp /tmp/t3/WhatsApp
+cp -r photos/tiny/late/Android/media/com.whatsapp/WhatsApp photos/big/late/Android/media/com.whatsapp/WhatsApp /tmp/t3/Android/media/com.whatsapp/ 2>/dev/null
+cp -r photos/tiny/late/WhatsApp/* photos/big/late/WhatsApp/* /tmp/t3/WhatsApp/ 2>/dev/null
+push_tree /tmp/t3
+scan 34688
 
 header_text() {
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
@@ -53,8 +61,15 @@ gfx_summary() {
   grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Slow UI thread|Number Slow bitmap uploads|Number Frozen frames" "$1" | head -9 | sed 's/^/    /'
 }
 
+set_smooth_off() {
+  adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+  local d=/data/data/$PKG/shared_prefs f=/data/data/$PKG/shared_prefs/library.xml
+  adb shell "mkdir -p $d; if [ -f $f ]; then sed -i 's#</map>#<boolean name=\"smooth\" value=\"false\" /></map>#' $f; else echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"smooth\" value=\"false\" /></map>' > $f; fi; chown -R \$(stat -c %u:%g /data/data/$PKG) $d; restorecon -R $d"
+  adb shell cat $f | tee -a $R/summary.txt
+}
+
 measure() {
-  local apk=$1 L=$2
+  local apk=$1 L=$2 glass=${3:-}
   log ""
   log "=== $L ==="
   adb uninstall $PKG >/dev/null 2>&1
@@ -64,45 +79,25 @@ measure() {
   adb shell cmd package compile -f -m speed-profile $PKG >/dev/null 2>&1
   adb shell am force-stop $PKG
 
-  # First ever open: reads everything, then (new build) saves the album list.
+  # First ever open: reads all ~35,000 photos, then saves the album list.
   adb shell am start -n $ACT >/dev/null
-  sleep 30
+  sleep 60
   adb exec-out screencap -p > $R/$L-0-first-open.png
   adb shell am force-stop $PKG
+  [ -n "$glass" ] && set_smooth_off
   sleep 2
 
-  # Opening again, like the user does every day: a burst of screenshots straight after the tap, three times.
-  mkdir -p $R/frames
-  for run in 1 2 3; do
-    adb shell am force-stop $PKG; sleep 3
-    adb logcat -c
-    if [ $run = 1 ] && [ "$L" = new ]; then
-      # Where is the app's main thread during the first-frame stall? Dump its stack 0.6 s in.
-      adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
-      adb shell rm -f /data/anr/trace_* 2>/dev/null
-      adb shell am start -n $ACT >/dev/null
-      sleep 0.6
-      adb shell 'kill -3 $(pidof com.heurix.glassfold)'
-      sleep 3
-      adb shell 'cat $(ls -t /data/anr/trace_* | head -1)' > $R/stack-new.txt 2>&1
-      log "  main thread 0.6 s after opening:"
-      awk '/^"main"/{p=1} p&&/^$/{exit} p' $R/stack-new.txt | head -45 | sed 's/^/    /' | tee -a $R/summary.txt
-      adb shell am force-stop $PKG; sleep 3; adb logcat -c
-    fi
-    adb shell am start -n $ACT >/dev/null
-    local t0=$(now)
-    for f in $(seq -w 1 14); do
-      adb exec-out screencap -p > $R/frames/tmp.png
-      mv $R/frames/tmp.png "$R/frames/$L-run$run-f$f-$(( $(now) - t0 ))ms.png"
-    done
-    sleep 4
-    log "  open #$run log:"
-    adb logcat -d | grep -E "GalleryX|Displayed $PKG|Fully drawn $PKG" | sed -E 's/^.*(GalleryX|Displayed|Fully drawn)/\1/' | sed 's/^/    /' | tee -a $R/summary.txt
-  done
-  python3 perf/analyze.py $L | tee -a $R/summary.txt
+  # Open again, as on any normal day.
+  adb logcat -c
+  adb shell am start -n $ACT >/dev/null
+  sleep 8
+  log "  open log:"
+  adb logcat -d | grep -E "GalleryX|Displayed $PKG|Fully drawn $PKG" | sed -E 's/^.*(GalleryX|Displayed|Fully drawn)/\1/' | sed 's/^/    /' | tee -a $R/summary.txt
+  adb exec-out screencap -p > $R/$L-1-opened.png
 
-  # Scrolling: wait for the full scan, then fling down and up, twice.
+  # Scrolling the albums: fling down and back up, twice.
   sleep 10
+  adb logcat -c
   for round in 1 2; do
     adb shell dumpsys gfxinfo $PKG reset >/dev/null
     for i in $(seq 1 12); do adb shell input swipe $X $((H * 78 / 100)) $X $((H * 28 / 100)) 120; sleep 0.45; done
@@ -112,12 +107,18 @@ measure() {
     adb shell dumpsys gfxinfo $PKG > $R/$L-gfx-$round.txt
     log "  scroll round $round ($([ $round = 1 ] && echo 'pictures loading for the first time' || echo 'second pass')):"
     gfx_summary $R/$L-gfx-$round.txt | tee -a $R/summary.txt
+    python3 perf/slowpct.py $R/$L-gfx-$round.txt | tee -a $R/summary.txt
   done
+  adb logcat -d > $R/$L-scroll-logcat.txt
+  log "  photo rescans while scrolling: $(grep -c 'full scan' $R/$L-scroll-logcat.txt)"
+  local P=$(adb shell pidof $PKG | tr -d '\r')
+  log "  app memory clean-ups (GC) while scrolling: $(grep " $P " $R/$L-scroll-logcat.txt | grep -c 'GC freed')"
   python3 perf/analyze.py $L | grep "frames: app thread" | tee -a $R/summary.txt
   adb exec-out screencap -p > $R/$L-3-top.png
 }
 
-measure old.apk old-2.1
-measure new.apk new
+measure old.apk old-2.2
+measure new.apk new-2.3-smooth
+measure new.apk new-2.3-full-glass glass
 log ""
 log "done"

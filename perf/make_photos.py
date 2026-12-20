@@ -37,9 +37,9 @@ def fill(folder, n_small, n_big, tag):
     for k in range(n_big):
         shutil.copy(bigs[(k + hash(tag)) % len(bigs)], f"{out}/big/{folder}/IMG_{tag}_{k:03d}.jpg")
 
-fill("DCIM/Camera", 60, 16, "cam")
+fill("DCIM/Camera", 330, 16, "cam")
 for a in range(1, 101):
-    fill(f"Pictures/Album {a:03d}", 60, 16, f"a{a:03d}")
+    fill(f"Pictures/Album {a:03d}", 330, 16, f"a{a:03d}")
 # Two albums with the same name, in two places (newest, so they sit near the top).
 fill("late/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images", 20, 8, "wa1")
 fill("late/WhatsApp/Media/WhatsApp Images", 10, 4, "wa2")
