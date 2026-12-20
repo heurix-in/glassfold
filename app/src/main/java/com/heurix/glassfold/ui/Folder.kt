@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -137,7 +138,12 @@ fun AlbumFolder(
 
     val press = remember { MutableInteractionSource() }
 
-    Box(modifier.width(width).height(width * (272f / 340f))) {
+    Box(
+        modifier.width(width).height(width * (272f / 340f))
+            // Smooth mode: a closed folder is drawn once into its own picture, and scrolling just moves that picture,
+            // instead of redrawing every layer, curve and clip of the folder on each frame.
+            .then(if (smooth && !fanned) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
+    ) {
         val maxWidth = width
         val u: Dp = maxWidth / 340f
         val density = LocalDensity.current
