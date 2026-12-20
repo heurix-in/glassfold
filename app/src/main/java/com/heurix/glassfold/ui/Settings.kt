@@ -50,14 +50,34 @@ private val groupText = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Sem
 /** Sort order and the list of hidden albums. */
 @Composable
 fun ColumnScope.SettingsSheet(
+    smooth: Boolean,
+    onSmooth: (Boolean) -> Unit,
     sort: SortBy,
     onSort: (SortBy) -> Unit,
     hidden: List<Album>,
     onUnhide: (Album) -> Unit,
     onOpen: (Album) -> Unit,
 ) {
-    SheetTitle("Albums", "Sort order and hidden albums")
+    SheetTitle("Albums", "Look, sort order and hidden albums")
     Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+        Text("LOOK", style = groupText)
+        Spacer(Modifier.height(6.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onSmooth(!smooth) }
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Smooth mode", style = rowText.copy(fontWeight = FontWeight.Medium))
+                Text(
+                    "Flat tinted glass instead of the live blur, so albums scroll smoothly. Turn off for the full frosted look.",
+                    style = TextStyle(fontFamily = Sans, fontSize = 13.sp, color = Ink.copy(alpha = 0.6f)),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            androidx.compose.material3.Switch(checked = smooth, onCheckedChange = onSmooth)
+        }
+        Spacer(Modifier.height(18.dp))
         Text("SORT ALBUMS BY", style = groupText)
         Spacer(Modifier.height(6.dp))
         SortBy.entries.forEach { s ->

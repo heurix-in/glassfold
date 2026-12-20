@@ -38,10 +38,14 @@ class GalleryApp : Application(), ImageLoaderFactory {
  * into view costs a few milliseconds, not a full photo decode, and videos skip opening the video file.
  * Big pictures (the full-screen viewer) and the trimmer's frame strip still use the normal path.
  */
-class MediaThumbFetcher(private val ctx: Context, private val uri: Uri, private val w: Int, private val h: Int) : Fetcher {
+class MediaThumbFetcher(
+    private val ctx: Context, private val uri: Uri, private val w: Int, private val h: Int, private val hardware: Boolean,
+) : Fetcher {
 
     override suspend fun fetch(): FetchResult {
-        val bmp = ctx.contentResolver.loadThumbnail(uri, android.util.Size(w, h), null)
+        val soft = ctx.contentResolver.loadThumbnail(uri, android.util.Size(w, h), null)
+        // Hand it to the graphics chip here, on a background thread, instead of during the first frame that draws it.
+        val bmp = if (hardware) soft.copy(android.graphics.Bitmap.Config.HARDWARE, false)?.also { soft.recycle() } ?: soft else soft
         return DrawableResult(BitmapDrawable(ctx.resources, bmp), isSampled = true, dataSource = DataSource.DISK)
     }
 
@@ -53,7 +57,9 @@ class MediaThumbFetcher(private val ctx: Context, private val uri: Uri, private 
             if (maxOf(w, h) > MAX) return null
             // A specific video frame was asked for (the trimmer's strip): leave that to the video decoder.
             for (k in FRAME_KEYS) if (options.parameters.value<Any>(k) != null) return null
-            return MediaThumbFetcher(ctx, data, w.coerceAtLeast(16), h.coerceAtLeast(16))
+            // A request that sets a transformation (the blur) or asks for a plain bitmap (the tint) keeps a normal one.
+            val hardware = options.config == android.graphics.Bitmap.Config.HARDWARE
+            return MediaThumbFetcher(ctx, data, w.coerceAtLeast(16), h.coerceAtLeast(16), hardware)
         }
     }
 

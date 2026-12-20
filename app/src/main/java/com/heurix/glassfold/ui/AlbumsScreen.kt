@@ -109,6 +109,10 @@ fun AlbumsScreen(
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    LaunchedEffect(list) {
+        androidx.compose.runtime.snapshotFlow { list.isScrollInProgress }.collect { com.heurix.glassfold.ScrollGate.busy.value = it }
+    }
+
     // A folder that was locked while fanned closes itself.
     LaunchedEffect(locked) { if (openId in locked) openId = null }
 

@@ -120,14 +120,12 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { App() }
-        holdFirstFrame()
-        // Speed-test aid: notes in the log when the main thread was slow to pick up a small job.
-        val h = android.os.Handler(mainLooper)
-        for (i in 1..30) {
-            val due = android.os.SystemClock.uptimeMillis() + i * 100L
-            h.postAtTime({ val late = android.os.SystemClock.uptimeMillis() - due; if (late > 50) Timing.log("main thread $late ms late") }, due)
+        val gate = androidx.lifecycle.ViewModelProvider(this)[GalleryViewModel::class.java]
+        setContent {
+            val smooth by gate.smooth.collectAsState()
+            androidx.compose.runtime.CompositionLocalProvider(com.heurix.glassfold.ui.LocalSmooth provides smooth) { App() }
         }
+        holdFirstFrame()
     }
 
     /**
@@ -139,10 +137,8 @@ class MainActivity : FragmentActivity() {
         val start = android.os.SystemClock.uptimeMillis()
         val content = findViewById<android.view.View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            var n = 0
             override fun onPreDraw(): Boolean {
                 val go = vm.albums.value != null || android.os.SystemClock.uptimeMillis() - start > 700
-                if (n++ < 40) Timing.log("pre-draw $n, albums ready ${vm.albums.value != null}")
                 if (go) content.viewTreeObserver.removeOnPreDrawListener(this)
                 // A held frame is not retried by itself on every Android version, so ask for the next one.
                 else content.postOnAnimation { content.requestLayout() }
@@ -578,7 +574,10 @@ class MainActivity : FragmentActivity() {
 
             Sheet(visible = settings, onDismiss = { settings = false }) {
                 val all = albums.orEmpty()
+                val smooth by vm.smooth.collectAsState()
                 SettingsSheet(
+                    smooth = smooth,
+                    onSmooth = { vm.setSmooth(it) },
                     sort = sort,
                     onSort = { vm.setSort(it) },
                     hidden = all.filter { it.id in hidden },
