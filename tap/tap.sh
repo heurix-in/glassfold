@@ -35,6 +35,8 @@ dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out 
 home() { adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
 
 home; check "opening the app"
+bash tap/viewer.sh
+
 dump /tmp/home.xml; python3 tap/crawl.py /tmp/home.xml > /tmp/home.txt
 log "Home screen: $(wc -l < /tmp/home.txt) things to tap"
 i=0
@@ -74,6 +76,7 @@ for seed in 11 22 33; do
   adb shell monkey -p $PKG -s $seed --pct-touch 60 --pct-motion 20 --pct-nav 0 --pct-majornav 5 --pct-syskeys 5 --pct-appswitch 0 --throttle 150 --ignore-crashes --ignore-timeouts -v 1200 > $R/monkey-$seed.txt 2>&1
   check "monkey seed $seed" || true
 done
-log "Crashes seen in total: $(adb logcat -b crash -d | grep -c 'FATAL EXCEPTION')"
+log "Gallery X crashes in the whole test: $(adb logcat -b crash -d | grep -c "Process: $PKG")"
+log "Crashes seen in total (any app): $(adb logcat -b crash -d | grep -c 'FATAL EXCEPTION')"
 adb logcat -b crash -d > $R/crash-log.txt
 log "done"

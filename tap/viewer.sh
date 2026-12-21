@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Scripted tap-through: open an album, open a photo and press every button in the photo viewer, choose photos
+# and press every button there, open a video and its trimmer, and every row of the sort sheet.
+set -u
+PKG=com.heurix.glassfold
+ACT=$PKG/.MainActivity
+R=results; mkdir -p $R/v
+log() { echo "$@" | tee -a $R/summary.txt; }
+adb() { command adb "$@" < /dev/null; }
+crashes=$(adb logcat -b crash -d | grep -c "Process: $PKG")
+n=0
+check() {
+  sleep 1.5
+  local c=$(adb logcat -b crash -d | grep -c "Process: $PKG")
+  if [ "$c" -gt "$crashes" ]; then
+    crashes=$c
+    log "  CRASH after: $1"
+    adb logcat -b crash -d | grep -A40 "Process: $PKG" | tail -42 | sed 's/^/      /' | tee -a $R/summary.txt
+    return 1
+  fi
+  log "  ok: $1"; return 0
+}
+shot() { n=$((n+1)); adb exec-out screencap -p > "$R/v/$(printf %02d $n)-$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/v.xml; python3 tap/crawl.py /tmp/v.xml > /tmp/v.txt; }
+# tap the first thing whose label is $1 (spaces as _); returns 1 if not on screen
+tapl() {
+  dump
+  local line=$(grep -m1 " $1\$" /tmp/v.txt)
+  if [ -z "$line" ]; then line=$(grep -m1 -i " .*$1" /tmp/v.txt); fi
+  [ -z "$line" ] && { log "  (not on screen: $1)"; return 1; }
+  set -- $line; adb shell input tap $1 $2; return 0
+}
+textxy() { # centre of the first node whose text is $1, clickable or not
+  dump
+  python3 - "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1]
+for n in ET.parse("/tmp/v.xml").getroot().iter("node"):
+    if (n.get("text") or n.get("content-desc") or "") == want:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+}
+home() { adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
+open_album() { # $1 album name
+  home
+  local xy=$(textxy "$1"); [ -z "$xy" ] && { log "  (album $1 not found)"; return 1; }
+  adb shell input tap $xy; sleep 1.2; check "tap folder $1 (fans out)"
+  xy=$(textxy "$1"); [ -n "$xy" ] && adb shell input tap $xy; sleep 1.5; check "tap folder $1 again (opens album)"
+  shot album-$1
+}
+open_first() { # open the first photo or video in the open album
+  dump
+  # grid tiles: unnamed clickable nodes below the header
+  local line=$(awk '$2 > 400 && $3 == "unnamed"' /tmp/v.txt | head -1)
+  [ -z "$line" ] && line=$(awk '$2 > 400' /tmp/v.txt | head -1)
+  set -- $line; adb shell input tap $1 $2; sleep 1.5; check "open first item"; shot viewer
+}
+
+log ""
+log "Scripted tap-through:"
+# 1. Photo viewer buttons
+for b in Favourite Share Edit Delete More; do
+  open_album Family; open_first
+  if tapl "$b"; then check "viewer > $b"; shot "viewer-$b"; fi
+  if [ $b = More ]; then
+    for m in Rotate Set_as_wallpaper Details; do
+      open_album Family; open_first; tapl More; sleep 1
+      tapl "$m" && { check "viewer > More > $m"; shot "more-$m"; }
+      adb shell input keyevent 4; sleep 0.5
+    done
+  fi
+  adb shell input keyevent 4; sleep 0.5; adb shell input keyevent 4; sleep 0.5
+done
+# 2. Choosing photos in an album
+open_album Trips
+dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
+adb shell input swipe $1 $2 $1 $2 900; check "long press a photo (choose)"; shot choose
+for b in Select_all Share Favourite Move Delete Stop_choosing; do
+  open_album Trips; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
+  adb shell input swipe $1 $2 $1 $2 900; sleep 1
+  tapl "$b" && { check "choose > $b"; shot "choose-$b"; }
+  adb shell input keyevent 4; sleep 0.5; adb shell input keyevent 4; sleep 0.5
+done
+# 3. Video and trimmer
+open_album Camera; open_first
+tapl Trim && { check "video > Trim"; shot trim; }
+dump; while read -r x y l; do adb shell input tap $x $y; check "trimmer > $l" || break; done < <(head -10 /tmp/v.txt)
+# 4. Album screen header buttons
+for b in Add_photos Back_to_albums; do open_album Screenshots; tapl "$b" && check "album > $b"; done
+# 5. Sort sheet rows
+for r in Smooth Frosted Full Name,_A_to_Z Newest_first Largest_first Camera_first,_then_newest Smooth; do
+  home; tapl Sort_and_hidden_albums; sleep 1
+  tapl "$r" && { check "sort sheet > $r"; shot "sheet-$r"; }
+  adb shell input keyevent 4; sleep 0.5
+done
+# 6. Long-press menu on a folder
+for m in Open Pin_to_top Hide_album Lock_album; do
+  home; xy=$(textxy Family); adb shell input swipe $xy $xy 900; sleep 1
+  tapl "$m" && check "folder menu > $m"
+  adb shell input keyevent 4; sleep 0.5
+done
+log "App crashes in the scripted tap-through: $(( $(adb logcat -b crash -d | grep -c "Process: $PKG") ))"
