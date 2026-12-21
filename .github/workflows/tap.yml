@@ -29,6 +29,7 @@ jobs:
           mkdir -p results
           echo "Build: $(git log -1 --format=%s origin/apk)" | tee results/summary.txt
           pip install --quiet pillow
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
           python3 tap/make_lib.py lib
       - name: Tap test
         uses: reactivecircus/android-emulator-runner@v2

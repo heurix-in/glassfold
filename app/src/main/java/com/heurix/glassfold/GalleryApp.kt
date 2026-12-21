@@ -18,6 +18,7 @@ import coil.size.Dimension
 class GalleryApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        com.heurix.glassfold.data.CrashLog.install(this)
         com.heurix.glassfold.data.AlbumCache.prefetch(this)
     }
 
@@ -45,7 +46,8 @@ class MediaThumbFetcher(
     override suspend fun fetch(): FetchResult {
         val soft = ctx.contentResolver.loadThumbnail(uri, android.util.Size(w, h), null)
         // Hand it to the graphics chip here, on a background thread, instead of during the first frame that draws it.
-        val bmp = if (hardware) soft.copy(android.graphics.Bitmap.Config.HARDWARE, false)?.also { soft.recycle() } ?: soft else soft
+        // If the phone refuses (some phones limit these), the normal picture is used instead.
+        val bmp = if (hardware) runCatching { soft.copy(android.graphics.Bitmap.Config.HARDWARE, false) }.getOrNull() ?: soft else soft
         return DrawableResult(BitmapDrawable(ctx.resources, bmp), isSampled = true, dataSource = DataSource.DISK)
     }
 

@@ -43,6 +43,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -222,6 +225,7 @@ class MainActivity : FragmentActivity() {
         var trimming by remember { mutableStateOf<MediaItem?>(null) }
         var pickTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // folder path to album name
         var query by remember { mutableStateOf("") }
+        var crashReport by remember { mutableStateOf(com.heurix.glassfold.data.CrashLog.pending(this@MainActivity)) }
         var results by remember { mutableStateOf<Album?>(null) }
         // What to do once Android's own confirm prompt (bin, delete, edit access) says yes.
         var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -502,9 +506,26 @@ class MainActivity : FragmentActivity() {
                                     total = total,
                                     locked = locked,
                                     pinned = pinned,
-                                    banner = if (access == Access.Partial) ({
-                                        PartialBanner { permLauncher.launch(neededPermissions()) }
-                                    }) else null,
+                                    banner = when {
+                                        crashReport != null -> ({
+                                            CrashBanner(
+                                                onSend = {
+                                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                                        type = "text/plain"
+                                                        putExtra(Intent.EXTRA_SUBJECT, "Gallery X crash report")
+                                                        putExtra(Intent.EXTRA_TEXT, crashReport)
+                                                    }
+                                                    runCatching { startActivity(Intent.createChooser(send, "Send crash details")) }
+                                                    com.heurix.glassfold.data.CrashLog.dismiss(this@MainActivity); crashReport = null
+                                                },
+                                                onClose = { com.heurix.glassfold.data.CrashLog.dismiss(this@MainActivity); crashReport = null },
+                                            )
+                                        })
+                                        access == Access.Partial -> ({
+                                            PartialBanner { permLauncher.launch(neededPermissions()) }
+                                        })
+                                        else -> null
+                                    },
                                     query = query,
                                     onQuery = { query = it },
                                     results = results,
@@ -638,6 +659,30 @@ private fun NoAccess(onAllow: () -> Unit, onSettings: () -> Unit) {
             WideButton("Allow access", onClick = onAllow)
             Spacer(Modifier.height(10.dp))
             WideButton("Open settings", dark = false, onClick = onSettings)
+        }
+    }
+}
+
+@Composable
+private fun CrashBanner(onSend: () -> Unit, onClose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF3E2DA))
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Gallery X closed unexpectedly last time. Send the details so it can be fixed?",
+            style = TextStyle(fontFamily = Sans, fontSize = 14.sp, color = Ink),
+            modifier = Modifier.weight(1f),
+        )
+        GlossButton(36.dp, ButtonStyle.Dark, onClick = onSend, modifier = Modifier.padding(start = 8.dp)) {
+            Text(
+                "Send", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White),
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        androidx.compose.material3.IconButton(onClick = onClose) {
+            Icon(Icons.Rounded.Close, "Dismiss", tint = Ink.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
         }
     }
 }
