@@ -39,6 +39,7 @@ bash tap/viewer.sh
 
 dump /tmp/home.xml; python3 tap/crawl.py /tmp/home.xml > /tmp/home.txt
 log "Home screen: $(wc -l < /tmp/home.txt) things to tap"
+if [ "${CRAWL:-0}" = 1 ]; then
 i=0
 while read -r x y label; do
   i=$((i+1))
@@ -69,6 +70,8 @@ while read -r x y label; do
   done < /tmp/s1.txt
   home; adb shell input swipe $x $y $x $y 900; check "home > long press $label"
 done < /tmp/home.txt
+fi
+
 # Settings sheet: tap each Look and sort entry
 log "Random taps (monkey):"
 for seed in 11 22 33; do
