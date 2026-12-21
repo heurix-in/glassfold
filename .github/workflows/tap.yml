@@ -24,7 +24,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Get the APK and make photos
         run: |
-          git fetch --depth 1 origin apk:refs/remotes/origin/apk
+          git fetch --depth 1 origin apk:refs/remotes/origin/apk perf-baseline:refs/remotes/origin/perf-baseline
+          git show origin/perf-baseline:GalleryX-2.3.apk > old.apk
           git show origin/apk:GalleryX.apk > new.apk
           mkdir -p results
           echo "Build: $(git log -1 --format=%s origin/apk)" | tee results/summary.txt

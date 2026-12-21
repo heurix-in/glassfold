@@ -35,6 +35,13 @@ dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out 
 home() { adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
 
 home; check "opening the app"
+if [ -f old.apk ]; then
+  log "=== Gallery X 2.3 (the version that crashed) ==="
+  adb uninstall $PKG >/dev/null 2>&1; adb install -r -g old.apk >/dev/null; home
+  bash tap/viewer.sh
+  log "=== Gallery X 2.3.1 (fixed) ==="
+  adb uninstall $PKG >/dev/null 2>&1; adb install -r -g new.apk >/dev/null; home
+fi
 bash tap/viewer.sh
 
 dump /tmp/home.xml; python3 tap/crawl.py /tmp/home.xml > /tmp/home.txt

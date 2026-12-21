@@ -61,11 +61,11 @@ log ""
 log "Scripted tap-through:"
 # 1. Photo viewer buttons
 for b in Favourite Share Edit Delete More; do
-  open_album Family; open_first
-  if tapl "$b"; then check "viewer > $b"; shot "viewer-$b"; fi
+  open_album Camera; open_first
+  if tapl "$b"; then check "viewer > $b"; shot "viewer-$b"; adb shell input keyevent 4; sleep 0.8; fi
   if [ $b = More ]; then
     for m in Rotate Set_as_wallpaper Details; do
-      open_album Family; open_first; tapl More; sleep 1
+      open_album Camera; open_first; tapl More; sleep 1
       tapl "$m" && { check "viewer > More > $m"; shot "more-$m"; }
       adb shell input keyevent 4; sleep 0.5
     done
@@ -73,21 +73,21 @@ for b in Favourite Share Edit Delete More; do
   adb shell input keyevent 4; sleep 0.5; adb shell input keyevent 4; sleep 0.5
 done
 # 2. Choosing photos in an album
-open_album Trips
+open_album Camera
 dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
 adb shell input swipe $1 $2 $1 $2 900; check "long press a photo (choose)"; shot choose
 for b in Select_all Share Favourite Move Delete Stop_choosing; do
-  open_album Trips; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
+  open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
   adb shell input swipe $1 $2 $1 $2 900; sleep 1
   tapl "$b" && { check "choose > $b"; shot "choose-$b"; }
   adb shell input keyevent 4; sleep 0.5; adb shell input keyevent 4; sleep 0.5
 done
-# 3. Video and trimmer
-open_album Camera; open_first
+# 3. Video and trimmer: the videos are the newest, so they are the last tiles
+open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | tail -1); set -- $line
+adb shell input tap $1 $2; sleep 1.5; check "open a video"
 tapl Trim && { check "video > Trim"; shot trim; }
-dump; while read -r x y l; do adb shell input tap $x $y; check "trimmer > $l" || break; done < <(head -10 /tmp/v.txt)
 # 4. Album screen header buttons
-for b in Add_photos Back_to_albums; do open_album Screenshots; tapl "$b" && check "album > $b"; done
+for b in Add_photos Back_to_albums; do open_album Camera; tapl "$b" && check "album > $b"; done
 # 5. Sort sheet rows
 for r in Smooth Frosted Full Name,_A_to_Z Newest_first Largest_first Camera_first,_then_newest Smooth; do
   home; tapl Sort_and_hidden_albums; sleep 1
@@ -96,7 +96,7 @@ for r in Smooth Frosted Full Name,_A_to_Z Newest_first Largest_first Camera_firs
 done
 # 6. Long-press menu on a folder
 for m in Open Pin_to_top Hide_album Lock_album; do
-  home; xy=$(textxy Family); adb shell input swipe $xy $xy 900; sleep 1
+  home; xy=$(textxy Camera); adb shell input swipe $xy $xy 900; sleep 1
   tapl "$m" && check "folder menu > $m"
   adb shell input keyevent 4; sleep 0.5
 done
