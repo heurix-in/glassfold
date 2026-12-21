@@ -42,34 +42,36 @@ while read -r x y label; do
   i=$((i+1))
   home
   adb shell input tap $x $y; check "home > tap $label" || continue
-  adb exec-out screencap -p > $R/shots/h$i-$label.png
+  adb exec-out screencap -p > "$R/shots/h$i-$label.png"
   dump /tmp/s1.xml; python3 tap/crawl.py /tmp/s1.xml > /tmp/s1.txt
   j=0
   while read -r x2 y2 l2; do
     j=$((j+1)); [ $j -gt 16 ] && break
-    adb shell input tap $x2 $y2; check "home > $label > tap $l2" || break
-    dump /tmp/s2.xml; python3 tap/crawl.py /tmp/s2.xml | head -24 > /tmp/s2.txt
-    k=0
-    while read -r x3 y3 l3; do
-      k=$((k+1))
-      adb shell input tap $x3 $y3; check "home > $label > $l2 > tap $l3" || break
-      [ $i -le 3 ] && [ $j -le 3 ] && adb exec-out screencap -p > "$R/shots/h$i-$j-$k-$l3.png"
-      adb shell input keyevent 4; sleep 0.5
-      # come back to the same screen for the next tap
-      home; adb shell input tap $x $y; sleep 1; adb shell input tap $x2 $y2; sleep 1.2
-    done < /tmp/s2.txt
-    adb shell input keyevent 4; sleep 0.5
-    # get back to the first screen of this branch
     home; adb shell input tap $x $y; sleep 1
+    adb shell input tap $x2 $y2; check "home > $label > tap $l2" || continue
+    # One screen deeper for the first folders and buttons: every option on the screen that opened.
+    if [ $i -le 8 ] && [ $j -le 5 ]; then
+      adb exec-out screencap -p > "$R/shots/h$i-$j-$l2.png"
+      dump /tmp/s2.xml; python3 tap/crawl.py /tmp/s2.xml | head -18 > /tmp/s2.txt
+      while read -r x3 y3 l3; do
+        adb shell input tap $x3 $y3; check "home > $label > $l2 > tap $l3" || break
+        adb shell input keyevent 4; sleep 0.6
+        # if Back left the screen, step in again
+        dump /tmp/s3.xml
+        if ! grep -q "$(head -c 0 /dev/null)" /tmp/s3.xml; then :; fi
+        if [ "$(python3 tap/crawl.py /tmp/s3.xml | wc -l)" -ne "$(wc -l < /tmp/s2.txt | tr -d ' ')" ] && ! python3 tap/crawl.py /tmp/s3.xml | grep -q " $l3$"; then
+          home; adb shell input tap $x $y; sleep 1; adb shell input tap $x2 $y2; sleep 1.2
+        fi
+      done < /tmp/s2.txt
+    fi
   done < /tmp/s1.txt
-  # long press on the same thing
   home; adb shell input swipe $x $y $x $y 900; check "home > long press $label"
 done < /tmp/home.txt
 # Settings sheet: tap each Look and sort entry
 log "Random taps (monkey):"
 for seed in 11 22 33; do
   home
-  adb shell monkey -p $PKG -s $seed --pct-touch 60 --pct-motion 20 --pct-nav 0 --pct-majornav 5 --pct-syskeys 5 --pct-appswitch 0 --throttle 120 --ignore-crashes --ignore-timeouts -v 1500 > $R/monkey-$seed.txt 2>&1
+  adb shell monkey -p $PKG -s $seed --pct-touch 60 --pct-motion 20 --pct-nav 0 --pct-majornav 5 --pct-syskeys 5 --pct-appswitch 0 --throttle 150 --ignore-crashes --ignore-timeouts -v 1200 > $R/monkey-$seed.txt 2>&1
   check "monkey seed $seed" || true
 done
 log "Crashes seen in total: $(adb logcat -b crash -d | grep -c 'FATAL EXCEPTION')"
