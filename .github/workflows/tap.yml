@@ -1,0 +1,54 @@
+name: Gallery X tap test
+
+on:
+  push:
+    branches: [tap-test]
+
+permissions:
+  contents: write
+
+jobs:
+  tap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the APK and make photos
+        run: |
+          git fetch --depth 1 origin apk:refs/remotes/origin/apk
+          git show origin/apk:GalleryX.apk > new.apk
+          mkdir -p results
+          echo "Build: $(git log -1 --format=%s origin/apk)" | tee results/summary.txt
+          pip install --quiet pillow
+          python3 tap/make_lib.py lib
+      - name: Tap test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 4000M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: false
+          script: bash tap/tap.sh
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p out && cp -r results/* out/ 2>/dev/null || true
+          cd out
+          git init -q -b tap-results-${{ matrix.api }}
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Tap test ${{ matrix.api }} ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" tap-results-${{ matrix.api }}
