@@ -40,7 +40,25 @@ for n in ET.parse("/tmp/v.xml").getroot().iter("node"):
         print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 }
-home() { adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
+dismiss() { # close Android's own confirm windows (delete, edit access) by pressing their No button
+  for t in 1 2; do
+    adb shell uiautomator dump /sdcard/d.xml >/dev/null 2>&1; adb exec-out cat /sdcard/d.xml > /tmp/d.xml
+    xy=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+try: root = ET.parse("/tmp/d.xml").getroot()
+except Exception: raise SystemExit
+for n in root.iter("node"):
+    if n.get("package") == "com.heurix.glassfold": continue
+    t = (n.get("text") or "").strip().lower()
+    if t in ("deny", "cancel", "don't allow", "dont allow", "no", "not now"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+    [ -z "$xy" ] && break
+    adb shell input tap $xy; sleep 1
+  done
+}
+home() { dismiss; adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; dismiss; }
 open_album() { # $1 album name
   home
   local xy=$(textxy "$1"); [ -z "$xy" ] && { log "  (album $1 not found)"; return 1; }
