@@ -5,6 +5,8 @@ PKG=com.heurix.glassfold
 ACT=$PKG/.MainActivity
 R=results; mkdir -p $R/shots
 log() { echo "$@" | tee -a $R/summary.txt; }
+# adb must not read from the lists the loops below are reading.
+adb() { command adb "$@" < /dev/null; }
 adb wait-for-device
 adb shell svc power stayon true
 adb shell settings put system screen_off_timeout 1800000
@@ -44,12 +46,17 @@ while read -r x y label; do
   dump /tmp/s1.xml; python3 tap/crawl.py /tmp/s1.xml > /tmp/s1.txt
   j=0
   while read -r x2 y2 l2; do
-    j=$((j+1)); [ $j -gt 14 ] && break
+    j=$((j+1)); [ $j -gt 16 ] && break
     adb shell input tap $x2 $y2; check "home > $label > tap $l2" || break
-    dump /tmp/s2.xml; python3 tap/crawl.py /tmp/s2.xml | head -8 > /tmp/s2.txt
+    dump /tmp/s2.xml; python3 tap/crawl.py /tmp/s2.xml | head -24 > /tmp/s2.txt
+    k=0
     while read -r x3 y3 l3; do
+      k=$((k+1))
       adb shell input tap $x3 $y3; check "home > $label > $l2 > tap $l3" || break
+      [ $i -le 3 ] && [ $j -le 3 ] && adb exec-out screencap -p > "$R/shots/h$i-$j-$k-$l3.png"
       adb shell input keyevent 4; sleep 0.5
+      # come back to the same screen for the next tap
+      home; adb shell input tap $x $y; sleep 1; adb shell input tap $x2 $y2; sleep 1.2
     done < /tmp/s2.txt
     adb shell input keyevent 4; sleep 0.5
     # get back to the first screen of this branch
