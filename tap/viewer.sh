@@ -60,7 +60,7 @@ open_first() { # open the first photo or video in the open album
 log ""
 log "Scripted tap-through:"
 # 1. Photo viewer buttons
-for b in Favourite Share Edit Delete More; do
+for b in Favourite Share Edit More; do
   open_album Camera; open_first
   if tapl "$b"; then check "viewer > $b"; shot "viewer-$b"; adb shell input keyevent 4; sleep 0.8; fi
   if [ $b = More ]; then
@@ -76,7 +76,7 @@ done
 open_album Camera
 dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
 adb shell input swipe $1 $2 $1 $2 900; check "long press a photo (choose)"; shot choose
-for b in Select_all Share Favourite Move Delete Stop_choosing; do
+for b in Select_all Share Favourite Move Stop_choosing; do
   open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); [ -z "$line" ] && continue; set -- $line
   adb shell input swipe $1 $2 $1 $2 900; sleep 1
   tapl "$b" && { check "choose > $b"; shot "choose-$b"; }
@@ -100,4 +100,8 @@ for m in Open Pin_to_top Hide_album Lock_album; do
   tapl "$m" && check "folder menu > $m"
   adb shell input keyevent 4; sleep 0.5
 done
+# 7. Delete last: Android's own confirm window stays up afterwards
+open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1)
+if [ -n "$line" ]; then set -- $line; adb shell input swipe $1 $2 $1 $2 900; sleep 1; tapl Delete && { check "choose > Delete"; shot choose-Delete; }; fi
+open_album Camera; open_first && tapl Delete && { check "viewer > Delete"; shot viewer-Delete; }
 log "App crashes in the scripted tap-through: $(( $(adb logcat -b crash -d | grep -c "Process: $PKG") ))"
