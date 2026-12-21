@@ -43,6 +43,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -222,6 +225,7 @@ class MainActivity : FragmentActivity() {
         var trimming by remember { mutableStateOf<MediaItem?>(null) }
         var pickTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // folder path to album name
         var query by remember { mutableStateOf("") }
+        var crashReport by remember { mutableStateOf(com.heurix.glassfold.data.CrashLog.pending(this@MainActivity)) }
         var results by remember { mutableStateOf<Album?>(null) }
         // What to do once Android's own confirm prompt (bin, delete, edit access) says yes.
         var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -351,15 +355,25 @@ class MainActivity : FragmentActivity() {
                 clipData = ClipData.newRawUri(null, items[0].uri).apply { items.drop(1).forEach { addItem(ClipData.Item(it.uri)) } }
             }
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(Intent.createChooser(send, null))
+            try { startActivity(Intent.createChooser(send, null)) } catch (e: Exception) { say("Couldn't share that") }
         }
         fun edit(item: MediaItem) {
             if (item.isVideo) { trimming = item; return }
-            val i = Intent(Intent.ACTION_EDIT).apply {
-                setDataAndType(item.uri, item.mime)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            // Handing an editor permission to change the photo only works when Gallery X itself may change it
+            // (photos from the camera or WhatsApp belong to those apps). Otherwise the editor gets read access and
+            // saves its result as a new copy, which is what most editors do anyway. Asking for more crashed 2.3.
+            val canWrite = checkUriPermission(item.uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            fun launch(write: Boolean) {
+                val i = Intent(Intent.ACTION_EDIT).apply {
+                    setDataAndType(item.uri, item.mime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or (if (write) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0))
+                }
+                try { startActivity(Intent.createChooser(i, "Edit with")) }
+                catch (e: ActivityNotFoundException) { say("No photo editor found") }
+                catch (e: Exception) { if (write) launch(false) else say("Couldn't open an editor for this one") }
             }
-            try { startActivity(Intent.createChooser(i, "Edit with")) } catch (e: ActivityNotFoundException) { say("No photo editor found") }
+            launch(canWrite)
         }
         fun setAs(item: MediaItem) {
             val i = Intent(Intent.ACTION_ATTACH_DATA).apply {
@@ -367,7 +381,9 @@ class MainActivity : FragmentActivity() {
                 putExtra("mimeType", item.mime)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            try { startActivity(Intent.createChooser(i, "Set as")) } catch (e: ActivityNotFoundException) { say("Nothing on this phone can use it") }
+            try { startActivity(Intent.createChooser(i, "Set as")) }
+            catch (e: ActivityNotFoundException) { say("Nothing on this phone can use it") }
+            catch (e: Exception) { say("Couldn't open that for this photo") }
         }
         fun moveTo(items: List<MediaItem>, path: String, name: String) {
             moving = null
@@ -482,7 +498,7 @@ class MainActivity : FragmentActivity() {
                 Access.None -> NoAccess(
                     onAllow = { permLauncher.launch(neededPermissions()) },
                     onSettings = {
-                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
                     },
                 )
                 else -> AnimatedContent(
@@ -502,9 +518,26 @@ class MainActivity : FragmentActivity() {
                                     total = total,
                                     locked = locked,
                                     pinned = pinned,
-                                    banner = if (access == Access.Partial) ({
-                                        PartialBanner { permLauncher.launch(neededPermissions()) }
-                                    }) else null,
+                                    banner = when {
+                                        crashReport != null -> ({
+                                            CrashBanner(
+                                                onSend = {
+                                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                                        type = "text/plain"
+                                                        putExtra(Intent.EXTRA_SUBJECT, "Gallery X crash report")
+                                                        putExtra(Intent.EXTRA_TEXT, crashReport)
+                                                    }
+                                                    runCatching { startActivity(Intent.createChooser(send, "Send crash details")) }
+                                                    com.heurix.glassfold.data.CrashLog.dismiss(this@MainActivity); crashReport = null
+                                                },
+                                                onClose = { com.heurix.glassfold.data.CrashLog.dismiss(this@MainActivity); crashReport = null },
+                                            )
+                                        })
+                                        access == Access.Partial -> ({
+                                            PartialBanner { permLauncher.launch(neededPermissions()) }
+                                        })
+                                        else -> null
+                                    },
                                     query = query,
                                     onQuery = { query = it },
                                     results = results,
@@ -638,6 +671,30 @@ private fun NoAccess(onAllow: () -> Unit, onSettings: () -> Unit) {
             WideButton("Allow access", onClick = onAllow)
             Spacer(Modifier.height(10.dp))
             WideButton("Open settings", dark = false, onClick = onSettings)
+        }
+    }
+}
+
+@Composable
+private fun CrashBanner(onSend: () -> Unit, onClose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF3E2DA))
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Gallery X closed unexpectedly last time. Send the details so it can be fixed?",
+            style = TextStyle(fontFamily = Sans, fontSize = 14.sp, color = Ink),
+            modifier = Modifier.weight(1f),
+        )
+        GlossButton(36.dp, ButtonStyle.Dark, onClick = onSend, modifier = Modifier.padding(start = 8.dp)) {
+            Text(
+                "Send", style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White),
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        androidx.compose.material3.IconButton(onClick = onClose) {
+            Icon(Icons.Rounded.Close, "Dismiss", tint = Ink.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
         }
     }
 }
