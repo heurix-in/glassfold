@@ -1,0 +1,4 @@
+Build: Gallery X APK from ac6eb0a
+Android 14
+
+Scripted tap-through:
