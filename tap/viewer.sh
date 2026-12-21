@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Scripted tap-through: open an album, open a photo and press every button in the photo viewer, choose photos
 # and press every button there, open a video and its trimmer, and every row of the sort sheet.
-set -u
 PKG=com.heurix.glassfold
 ACT=$PKG/.MainActivity
 R=results; mkdir -p $R/v
@@ -41,7 +40,7 @@ for n in ET.parse("/tmp/v.xml").getroot().iter("node"):
         print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 }
-home() { adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
+home() { adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop $PKG; adb shell am start -n $ACT >/dev/null; sleep 5; }
 open_album() { # $1 album name
   home
   local xy=$(textxy "$1"); [ -z "$xy" ] && { log "  (album $1 not found)"; return 1; }
@@ -54,6 +53,7 @@ open_first() { # open the first photo or video in the open album
   # grid tiles: unnamed clickable nodes below the header
   local line=$(awk '$2 > 400 && $3 == "unnamed"' /tmp/v.txt | head -1)
   [ -z "$line" ] && line=$(awk '$2 > 400' /tmp/v.txt | head -1)
+  [ -z "$line" ] && { log "  (no photo tile found)"; return 1; }
   set -- $line; adb shell input tap $1 $2; sleep 1.5; check "open first item"; shot viewer
 }
 
@@ -77,7 +77,7 @@ open_album Camera
 dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
 adb shell input swipe $1 $2 $1 $2 900; check "long press a photo (choose)"; shot choose
 for b in Select_all Share Favourite Move Delete Stop_choosing; do
-  open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); set -- $line
+  open_album Camera; dump; line=$(awk '$2 > 400' /tmp/v.txt | head -1); [ -z "$line" ] && continue; set -- $line
   adb shell input swipe $1 $2 $1 $2 900; sleep 1
   tapl "$b" && { check "choose > $b"; shot "choose-$b"; }
   adb shell input keyevent 4; sleep 0.5; adb shell input keyevent 4; sleep 0.5

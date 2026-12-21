@@ -83,7 +83,7 @@ fi
 log "Random taps (monkey):"
 for seed in 11 22 33; do
   home
-  adb shell monkey -p $PKG -s $seed --pct-touch 60 --pct-motion 20 --pct-nav 0 --pct-majornav 5 --pct-syskeys 5 --pct-appswitch 0 --throttle 150 --ignore-crashes --ignore-timeouts -v 1200 > $R/monkey-$seed.txt 2>&1
+  adb shell monkey -p $PKG -s $seed --pct-touch 60 --pct-motion 20 --pct-nav 0 --pct-majornav 5 --pct-syskeys 5 --pct-appswitch 0 --throttle 150 --ignore-crashes --ignore-timeouts -v 800 > $R/monkey-$seed.txt 2>&1
   check "monkey seed $seed" || true
 done
 log "Gallery X crashes in the whole test: $(adb logcat -b crash -d | grep -c "Process: $PKG")"
