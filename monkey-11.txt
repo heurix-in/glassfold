@@ -1,0 +1,546 @@
+  bash arg: -p
+  bash arg: com.heurix.glassfold
+  bash arg: -s
+  bash arg: 11
+  bash arg: --pct-touch
+  bash arg: 60
+  bash arg: --pct-motion
+  bash arg: 20
+  bash arg: --pct-nav
+  bash arg: 0
+  bash arg: --pct-majornav
+  bash arg: 5
+  bash arg: --pct-syskeys
+  bash arg: 5
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --throttle
+  bash arg: 150
+  bash arg: --ignore-crashes
+  bash arg: --ignore-timeouts
+  bash arg: -v
+  bash arg: 800
+args: [-p, com.heurix.glassfold, -s, 11, --pct-touch, 60, --pct-motion, 20, --pct-nav, 0, --pct-majornav, 5, --pct-syskeys, 5, --pct-appswitch, 0, --throttle, 150, --ignore-crashes, --ignore-timeouts, -v, 800]
+ arg: "-p"
+ arg: "com.heurix.glassfold"
+ arg: "-s"
+ arg: "11"
+ arg: "--pct-touch"
+ arg: "60"
+ arg: "--pct-motion"
+ arg: "20"
+ arg: "--pct-nav"
+ arg: "0"
+ arg: "--pct-majornav"
+ arg: "5"
+ arg: "--pct-syskeys"
+ arg: "5"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--throttle"
+ arg: "150"
+ arg: "--ignore-crashes"
+ arg: "--ignore-timeouts"
+ arg: "-v"
+ arg: "800"
+data="com.heurix.glassfold"
+data="11"
+arg="--pct-touch" mCurArgData="null" mNextArg=5 argwas="--pct-touch" nextarg="60"
+data="60"
+arg="--pct-motion" mCurArgData="null" mNextArg=7 argwas="--pct-motion" nextarg="20"
+data="20"
+arg="--pct-nav" mCurArgData="null" mNextArg=9 argwas="--pct-nav" nextarg="0"
+data="0"
+arg="--pct-majornav" mCurArgData="null" mNextArg=11 argwas="--pct-majornav" nextarg="5"
+data="5"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=13 argwas="--pct-syskeys" nextarg="5"
+data="5"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=15 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--throttle" mCurArgData="null" mNextArg=17 argwas="--throttle" nextarg="150"
+data="150"
+arg="--ignore-crashes" mCurArgData="null" mNextArg=19 argwas="--ignore-crashes" nextarg="--ignore-timeouts"
+arg="--ignore-timeouts" mCurArgData="null" mNextArg=20 argwas="--ignore-timeouts" nextarg="-v"
+:Monkey: seed=11 count=800
+:AllowPackage: com.heurix.glassfold
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 60.0%
+//   1: 20.0%
+//   2: 0.6451613%
+//   3: 4.8387094%
+//   4: -0.0%
+//   5: -0.0%
+//   6: -0.0%
+//   7: 5.0%
+//   8: 5.0%
+//   9: -0.0%
+//   10: 0.32258064%
+//   11: 4.193548%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.heurix.glassfold/.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.heurix.glassfold/.MainActivity } in package com.heurix.glassfold
+:Sending Touch (ACTION_DOWN): 0:(151.0,195.0)
+:Sending Touch (ACTION_UP): 0:(156.89243,194.0487)
+:Sending Touch (ACTION_DOWN): 0:(14.0,94.0)
+:Sending Touch (ACTION_UP): 0:(11.815723,90.9979)
+:Sending Touch (ACTION_DOWN): 0:(91.0,248.0)
+:Sending Touch (ACTION_UP): 0:(87.19661,235.82036)
+:Sending Touch (ACTION_DOWN): 0:(161.0,374.0)
+:Sending Touch (ACTION_UP): 0:(161.95064,381.7448)
+    // activityResuming(com.heurix.glassfold)
+:Sending Touch (ACTION_DOWN): 0:(288.0,154.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(284.73297,145.73871)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(194.0,187.0)
+:Sending Touch (ACTION_UP): 0:(194.75922,171.38574)
+:Sending Touch (ACTION_DOWN): 0:(298.0,245.0)
+:Sending Touch (ACTION_UP): 0:(297.5838,239.00937)
+:Sending Touch (ACTION_DOWN): 0:(109.0,476.0)
+:Sending Touch (ACTION_UP): 0:(119.728294,483.41522)
+:Sending Touch (ACTION_DOWN): 0:(114.0,486.0)
+:Sending Touch (ACTION_UP): 0:(63.092617,480.0321)
+:Sending Touch (ACTION_DOWN): 0:(212.0,125.0)
+:Sending Touch (ACTION_UP): 0:(212.36359,123.410706)
+:Sending Touch (ACTION_DOWN): 0:(273.0,621.0)
+:Sending Touch (ACTION_UP): 0:(270.96793,604.7507)
+:Sending Touch (ACTION_DOWN): 0:(259.0,278.0)
+:Sending Touch (ACTION_UP): 0:(264.93015,278.13934)
+:Sending Touch (ACTION_DOWN): 0:(307.0,235.0)
+:Sending Touch (ACTION_UP): 0:(320.0,189.46307)
+:Sending Touch (ACTION_DOWN): 0:(263.0,47.0)
+:Sending Touch (ACTION_UP): 0:(272.90012,53.85907)
+:Sending Touch (ACTION_DOWN): 0:(222.0,78.0)
+:Sending Touch (ACTION_UP): 0:(219.24481,80.04234)
+:Sending Touch (ACTION_DOWN): 0:(170.0,153.0)
+:Sending Touch (ACTION_UP): 0:(162.28484,154.89845)
+:Sending Touch (ACTION_DOWN): 0:(71.0,530.0)
+:Sending Touch (ACTION_UP): 0:(64.25978,528.33026)
+:Sending Touch (ACTION_DOWN): 0:(258.0,409.0)
+:Sending Touch (ACTION_UP): 0:(253.17505,404.3165)
+:Sending Touch (ACTION_DOWN): 0:(271.0,627.0)
+:Sending Touch (ACTION_UP): 0:(288.01556,635.85895)
+:Sending Touch (ACTION_DOWN): 0:(63.0,80.0)
+:Sending Touch (ACTION_UP): 0:(67.36817,81.63629)
+:Sending Touch (ACTION_DOWN): 0:(155.0,503.0)
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(178.17897,445.44937)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(144.0,294.0)
+:Sending Touch (ACTION_UP): 0:(130.52751,293.73026)
+:Sending Touch (ACTION_DOWN): 0:(243.0,3.0)
+:Sending Touch (ACTION_UP): 0:(250.01208,12.402204)
+:Sending Touch (ACTION_DOWN): 0:(283.0,165.0)
+:Sending Touch (ACTION_UP): 0:(271.5192,187.40883)
+:Sending Touch (ACTION_DOWN): 0:(12.0,5.0)
+:Sending Touch (ACTION_UP): 0:(11.658695,10.589576)
+    // Rejecting start of Intent { act=com.android.intent.action.SHOW_BRIGHTNESS_DIALOG cmp=com.android.systemui/.settings.brightness.BrightnessDialog } in package com.android.systemui
+:Sending Touch (ACTION_DOWN): 0:(183.0,287.0)
+:Sending Touch (ACTION_UP): 0:(168.93973,287.1727)
+:Sending Touch (ACTION_DOWN): 0:(234.0,209.0)
+:Sending Touch (ACTION_UP): 0:(249.49574,210.5016)
+:Sending Touch (ACTION_DOWN): 0:(253.0,560.0)
+:Sending Touch (ACTION_UP): 0:(264.17834,542.63574)
+:Sending Touch (ACTION_DOWN): 0:(170.0,26.0)
+:Sending Touch (ACTION_UP): 0:(165.90347,53.63729)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+    //[calendar_time:2026-12-21 06:03:25.032  system_uptime:805622]
+    // Sending event #100
+:Sending Touch (ACTION_DOWN): 0:(242.0,274.0)
+:Sending Touch (ACTION_UP): 0:(236.28023,261.5175)
+:Sending Touch (ACTION_DOWN): 0:(30.0,357.0)
+:Sending Touch (ACTION_UP): 0:(0.0,283.13162)
+:Sending Touch (ACTION_DOWN): 0:(244.0,116.0)
+:Sending Touch (ACTION_UP): 0:(243.5263,110.52651)
+:Sending Touch (ACTION_DOWN): 0:(280.0,523.0)
+:Sending Touch (ACTION_UP): 0:(278.2844,596.3099)
+:Sending Touch (ACTION_DOWN): 0:(212.0,515.0)
+:Sending Touch (ACTION_UP): 0:(193.63365,529.1541)
+:Sending Touch (ACTION_DOWN): 0:(222.0,442.0)
+:Sending Touch (ACTION_UP): 0:(236.60457,441.67407)
+:Sending Touch (ACTION_DOWN): 0:(294.0,585.0)
+:Sending Touch (ACTION_UP): 0:(280.36862,640.0)
+:Sending Touch (ACTION_DOWN): 0:(56.0,479.0)
+:Sending Touch (ACTION_UP): 0:(47.094868,466.29474)
+:Sending Touch (ACTION_DOWN): 0:(257.0,79.0)
+:Sending Touch (ACTION_UP): 0:(256.4359,80.361115)
+:Sending Touch (ACTION_DOWN): 0:(221.0,198.0)
+:Sending Touch (ACTION_UP): 0:(210.0873,195.83147)
+:Sending Touch (ACTION_DOWN): 0:(96.0,395.0)
+:Sending Touch (ACTION_UP): 0:(102.50837,410.0052)
+:Sending Touch (ACTION_DOWN): 0:(186.0,172.0)
+:Sending Touch (ACTION_UP): 0:(185.58818,171.62352)
+:Sending Touch (ACTION_DOWN): 0:(46.0,225.0)
+:Sending Touch (ACTION_UP): 0:(50.746693,220.86636)
+:Sending Touch (ACTION_DOWN): 0:(139.0,248.0)
+:Sending Touch (ACTION_UP): 0:(134.88675,238.75537)
+:Sending Touch (ACTION_DOWN): 0:(277.0,303.0)
+:Sending Touch (ACTION_UP): 0:(214.63438,322.54907)
+:Sending Touch (ACTION_DOWN): 0:(115.0,267.0)
+:Sending Touch (ACTION_UP): 0:(122.06766,269.5411)
+:Sending Touch (ACTION_DOWN): 0:(162.0,177.0)
+:Sending Touch (ACTION_UP): 0:(160.28311,187.2905)
+:Sending Touch (ACTION_DOWN): 0:(144.0,238.0)
+:Sending Touch (ACTION_UP): 0:(126.09857,263.9004)
+:Sending Touch (ACTION_DOWN): 0:(89.0,593.0)
+:Sending Touch (ACTION_UP): 0:(94.183044,589.4814)
+:Sending Touch (ACTION_DOWN): 0:(29.0,337.0)
+:Sending Touch (ACTION_UP): 0:(28.689732,322.08487)
+:Sending Touch (ACTION_DOWN): 0:(56.0,620.0)
+:Sending Touch (ACTION_UP): 0:(55.043583,616.9258)
+:Sending Touch (ACTION_DOWN): 0:(76.0,365.0)
+:Sending Touch (ACTION_UP): 0:(76.79862,366.65955)
+:Sending Touch (ACTION_DOWN): 0:(210.0,298.0)
+:Sending Touch (ACTION_UP): 0:(210.05501,304.9043)
+:Sending Touch (ACTION_DOWN): 0:(180.0,363.0)
+:Sending Touch (ACTION_UP): 0:(181.66655,384.04642)
+:Sending Touch (ACTION_DOWN): 0:(182.0,39.0)
+    //[calendar_time:2026-12-21 06:03:30.190  system_uptime:810772]
+    // Sending event #200
+:Sending Touch (ACTION_UP): 0:(241.37317,63.13937)
+:Sending Touch (ACTION_DOWN): 0:(144.0,496.0)
+:Sending Touch (ACTION_UP): 0:(148.53595,497.7334)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(90.0,179.0)
+:Sending Touch (ACTION_UP): 0:(113.436874,190.37866)
+:Sending Touch (ACTION_DOWN): 0:(105.0,602.0)
+:Sending Touch (ACTION_UP): 0:(125.44519,599.66895)
+:Sending Touch (ACTION_DOWN): 0:(169.0,272.0)
+:Sending Touch (ACTION_UP): 0:(165.47578,262.8212)
+:Sending Touch (ACTION_DOWN): 0:(73.0,174.0)
+:Sending Touch (ACTION_UP): 0:(53.890617,126.65271)
+:Sending Touch (ACTION_DOWN): 0:(306.0,14.0)
+:Sending Touch (ACTION_UP): 0:(306.1657,20.952457)
+:Sending Touch (ACTION_DOWN): 0:(259.0,88.0)
+:Sending Touch (ACTION_UP): 0:(259.23038,85.50483)
+:Sending Touch (ACTION_DOWN): 0:(211.0,43.0)
+:Sending Touch (ACTION_UP): 0:(248.12389,0.0)
+:Sending Touch (ACTION_DOWN): 0:(251.0,76.0)
+:Sending Touch (ACTION_UP): 0:(240.10614,55.8003)
+:Sending Touch (ACTION_DOWN): 0:(41.0,105.0)
+:Sending Touch (ACTION_UP): 0:(54.37084,104.89098)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.chrome/com.google.android.apps.chrome.Main } in package com.android.chrome
+:Sending Touch (ACTION_DOWN): 0:(238.0,234.0)
+:Sending Touch (ACTION_UP): 0:(231.93422,230.49744)
+:Sending Touch (ACTION_DOWN): 0:(289.0,50.0)
+:Sending Touch (ACTION_UP): 0:(276.30542,45.844105)
+:Sending Touch (ACTION_DOWN): 0:(71.0,43.0)
+:Sending Touch (ACTION_UP): 0:(69.2132,37.61183)
+:Sending Touch (ACTION_DOWN): 0:(162.0,586.0)
+:Sending Touch (ACTION_UP): 0:(157.74014,581.34314)
+:Sending Touch (ACTION_DOWN): 0:(99.0,366.0)
+:Sending Touch (ACTION_UP): 0:(98.31631,363.70944)
+:Sending Touch (ACTION_DOWN): 0:(262.0,565.0)
+:Sending Touch (ACTION_UP): 0:(259.16785,559.391)
+:Sending Touch (ACTION_DOWN): 0:(26.0,11.0)
+:Sending Touch (ACTION_UP): 0:(41.43369,12.42133)
+:Sending Touch (ACTION_DOWN): 0:(287.0,214.0)
+:Sending Touch (ACTION_UP): 0:(283.73907,212.78279)
+:Sending Touch (ACTION_DOWN): 0:(10.0,406.0)
+:Sending Touch (ACTION_UP): 0:(14.974586,398.9021)
+:Sending Touch (ACTION_DOWN): 0:(166.0,213.0)
+:Sending Touch (ACTION_UP): 0:(171.52213,210.90256)
+:Sending Touch (ACTION_DOWN): 0:(30.0,499.0)
+:Sending Touch (ACTION_UP): 0:(41.94368,506.4795)
+:Sending Touch (ACTION_DOWN): 0:(118.0,244.0)
+:Sending Touch (ACTION_UP): 0:(241.36494,282.3802)
+:Sending Touch (ACTION_DOWN): 0:(141.0,8.0)
+:Sending Touch (ACTION_UP): 0:(129.01451,7.279572)
+    //[calendar_time:2026-12-21 06:03:34.831  system_uptime:815414]
+    // Sending event #300
+    //[calendar_time:2026-12-21 06:03:34.982  system_uptime:815565]
+    // Sending event #300
+:Sending Touch (ACTION_DOWN): 0:(11.0,447.0)
+:Sending Touch (ACTION_UP): 0:(11.839266,450.02606)
+:Sending Touch (ACTION_DOWN): 0:(38.0,324.0)
+:Sending Touch (ACTION_UP): 0:(74.93799,374.95096)
+:Sending Touch (ACTION_DOWN): 0:(291.0,211.0)
+:Sending Touch (ACTION_UP): 0:(287.53864,208.18713)
+:Sending Touch (ACTION_DOWN): 0:(242.0,320.0)
+:Sending Touch (ACTION_UP): 0:(233.8786,327.03134)
+:Sending Touch (ACTION_DOWN): 0:(170.0,86.0)
+:Sending Touch (ACTION_UP): 0:(180.0204,98.82018)
+:Sending Touch (ACTION_DOWN): 0:(50.0,247.0)
+:Sending Touch (ACTION_UP): 0:(52.881657,241.21483)
+:Sending Touch (ACTION_DOWN): 0:(112.0,547.0)
+:Sending Touch (ACTION_UP): 0:(121.1676,541.9215)
+:Sending Touch (ACTION_DOWN): 0:(185.0,526.0)
+:Sending Touch (ACTION_UP): 0:(183.88763,524.4842)
+:Sending Touch (ACTION_DOWN): 0:(310.0,282.0)
+:Sending Touch (ACTION_UP): 0:(307.40668,282.92856)
+:Sending Touch (ACTION_DOWN): 0:(10.0,541.0)
+:Sending Touch (ACTION_UP): 0:(12.1360235,543.984)
+:Sending Touch (ACTION_DOWN): 0:(187.0,136.0)
+:Sending Touch (ACTION_UP): 0:(176.54684,127.47161)
+:Sending Touch (ACTION_DOWN): 0:(80.0,623.0)
+:Sending Touch (ACTION_UP): 0:(55.84545,640.0)
+:Sending Touch (ACTION_DOWN): 0:(297.0,49.0)
+:Sending Touch (ACTION_UP): 0:(293.9426,49.16888)
+:Sending Touch (ACTION_DOWN): 0:(254.0,124.0)
+:Sending Touch (ACTION_UP): 0:(250.48732,129.97018)
+:Sending Touch (ACTION_DOWN): 0:(246.0,95.0)
+:Sending Touch (ACTION_UP): 0:(158.87047,14.659744)
+:Sending Touch (ACTION_DOWN): 0:(160.0,625.0)
+:Sending Touch (ACTION_UP): 0:(154.48708,613.401)
+:Sending Touch (ACTION_DOWN): 0:(203.0,366.0)
+:Sending Touch (ACTION_UP): 0:(210.42194,375.72003)
+:Sending Touch (ACTION_DOWN): 0:(77.0,338.0)
+:Sending Touch (ACTION_UP): 0:(79.203354,337.33316)
+:Sending Touch (ACTION_DOWN): 0:(238.0,357.0)
+:Sending Touch (ACTION_UP): 0:(246.12775,356.68918)
+:Sending Touch (ACTION_DOWN): 0:(234.0,472.0)
+:Sending Touch (ACTION_UP): 0:(243.91191,472.03186)
+:Sending Touch (ACTION_DOWN): 0:(218.0,87.0)
+:Sending Touch (ACTION_UP): 0:(234.1099,95.09184)
+:Sending Touch (ACTION_DOWN): 0:(249.0,362.0)
+:Sending Touch (ACTION_UP): 0:(248.69572,362.50897)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(159.0,565.0)
+:Sending Touch (ACTION_UP): 0:(170.94447,563.1833)
+:Sending Touch (ACTION_DOWN): 0:(14.0,185.0)
+:Sending Touch (ACTION_UP): 0:(0.0,240.30391)
+:Sending Touch (ACTION_DOWN): 0:(200.0,549.0)
+    //[calendar_time:2026-12-21 06:03:39.647  system_uptime:820230]
+    // Sending event #400
+:Sending Touch (ACTION_UP): 0:(184.17667,525.55597)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(207.0,118.0)
+:Sending Touch (ACTION_UP): 0:(189.99944,127.305565)
+:Sending Touch (ACTION_DOWN): 0:(243.0,171.0)
+:Sending Touch (ACTION_UP): 0:(243.51799,193.04074)
+:Sending Touch (ACTION_DOWN): 0:(200.0,497.0)
+:Sending Touch (ACTION_UP): 0:(205.18648,495.6227)
+:Sending Touch (ACTION_DOWN): 0:(190.0,601.0)
+:Sending Touch (ACTION_UP): 0:(188.97652,601.43164)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(208.0,115.0)
+:Sending Touch (ACTION_UP): 0:(179.12733,44.77622)
+:Sending Touch (ACTION_DOWN): 0:(252.0,416.0)
+:Sending Touch (ACTION_UP): 0:(306.7143,429.4804)
+:Sending Touch (ACTION_DOWN): 0:(267.0,455.0)
+:Sending Touch (ACTION_UP): 0:(267.02145,455.4796)
+:Sending Touch (ACTION_DOWN): 0:(108.0,564.0)
+:Sending Touch (ACTION_UP): 0:(112.30657,564.4928)
+:Sending Touch (ACTION_DOWN): 0:(158.0,63.0)
+:Sending Touch (ACTION_UP): 0:(168.31137,60.69135)
+:Sending Touch (ACTION_DOWN): 0:(104.0,506.0)
+:Sending Touch (ACTION_UP): 0:(98.99303,499.30417)
+:Sending Touch (ACTION_DOWN): 0:(27.0,495.0)
+:Sending Touch (ACTION_UP): 0:(26.58369,498.055)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(108.0,152.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(100.30484,142.39145)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(302.0,556.0)
+    //[calendar_time:2026-12-21 06:03:43.073  system_uptime:823656]
+    // Sending event #500
+:Sending Touch (ACTION_UP): 0:(297.7941,549.27356)
+:Sending Touch (ACTION_DOWN): 0:(244.0,631.0)
+:Sending Touch (ACTION_UP): 0:(241.90062,640.0)
+    // Rejecting start of Intent { dat=ga:/data?tab_type=2&experience_opt_in_preference=DEFAULT&ga_hs_enabled=true&ga_search_enabled=true&ga_show_updates_tab=true&go_back_to_discover_feed_from_srp=false&opa_eligibility=0 cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.activity.GoogleAppActivity } in package com.google.android.googlequicksearchbox
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(236.0,283.0)
+:Sending Touch (ACTION_UP): 0:(232.31825,290.28918)
+:Sending Touch (ACTION_DOWN): 0:(178.0,574.0)
+:Sending Touch (ACTION_UP): 0:(130.23338,497.37698)
+:Sending Touch (ACTION_DOWN): 0:(79.0,343.0)
+:Sending Touch (ACTION_UP): 0:(85.07321,352.29086)
+:Sending Touch (ACTION_DOWN): 0:(168.0,27.0)
+:Sending Touch (ACTION_UP): 0:(171.74994,29.512157)
+:Sending Touch (ACTION_DOWN): 0:(194.0,428.0)
+:Sending Touch (ACTION_UP): 0:(176.75844,450.40536)
+:Sending Touch (ACTION_DOWN): 0:(278.0,97.0)
+:Sending Touch (ACTION_UP): 0:(270.03735,102.373566)
+:Sending Touch (ACTION_DOWN): 0:(319.0,355.0)
+:Sending Touch (ACTION_UP): 0:(319.35925,367.53177)
+:Sending Touch (ACTION_DOWN): 0:(287.0,188.0)
+:Sending Touch (ACTION_UP): 0:(287.8543,191.62193)
+:Sending Touch (ACTION_DOWN): 0:(117.0,265.0)
+:Sending Touch (ACTION_UP): 0:(124.55075,265.52982)
+:Sending Touch (ACTION_DOWN): 0:(72.0,174.0)
+:Sending Touch (ACTION_UP): 0:(71.182816,158.29816)
+:Sending Touch (ACTION_DOWN): 0:(67.0,389.0)
+:Sending Touch (ACTION_UP): 0:(61.711094,380.60577)
+:Sending Touch (ACTION_DOWN): 0:(124.0,35.0)
+:Sending Touch (ACTION_UP): 0:(129.85266,33.13692)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/time/1797832243702 cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(304.0,423.0)
+:Sending Touch (ACTION_UP): 0:(310.09247,427.7757)
+:Sending Touch (ACTION_DOWN): 0:(61.0,146.0)
+:Sending Touch (ACTION_UP): 0:(41.45382,211.45811)
+:Sending Touch (ACTION_DOWN): 0:(298.0,622.0)
+:Sending Touch (ACTION_UP): 0:(301.17407,625.19885)
+:Sending Touch (ACTION_DOWN): 0:(269.0,612.0)
+:Sending Touch (ACTION_UP): 0:(308.51416,590.211)
+:Sending Touch (ACTION_DOWN): 0:(255.0,10.0)
+:Sending Touch (ACTION_UP): 0:(246.357,11.491057)
+:Sending Touch (ACTION_DOWN): 0:(176.0,526.0)
+:Sending Touch (ACTION_UP): 0:(184.2458,502.89597)
+:Sending Touch (ACTION_DOWN): 0:(213.0,435.0)
+:Sending Touch (ACTION_UP): 0:(221.0094,439.08847)
+:Sending Touch (ACTION_DOWN): 0:(258.0,569.0)
+:Sending Touch (ACTION_UP): 0:(278.51675,549.9238)
+:Sending Touch (ACTION_DOWN): 0:(91.0,281.0)
+:Sending Touch (ACTION_UP): 0:(87.36803,285.06702)
+:Sending Touch (ACTION_DOWN): 0:(140.0,61.0)
+:Sending Touch (ACTION_UP): 0:(131.06924,61.02281)
+:Sending Touch (ACTION_DOWN): 0:(204.0,168.0)
+:Sending Touch (ACTION_UP): 0:(214.74765,155.08788)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(275.0,573.0)
+:Sending Touch (ACTION_UP): 0:(282.53247,573.0186)
+    //[calendar_time:2026-12-21 06:03:48.570  system_uptime:829153]
+    // Sending event #600
+    //[calendar_time:2026-12-21 06:03:48.721  system_uptime:829304]
+    // Sending event #600
+:Sending Touch (ACTION_DOWN): 0:(43.0,454.0)
+:Sending Touch (ACTION_UP): 0:(53.152935,457.19876)
+:Sending Touch (ACTION_DOWN): 0:(215.0,292.0)
+:Sending Touch (ACTION_UP): 0:(211.10774,284.1119)
+:Sending Touch (ACTION_DOWN): 0:(30.0,570.0)
+:Sending Touch (ACTION_UP): 0:(34.458164,562.46625)
+    // Rejecting start of Intent { dat=ga:/data?tab_type=2&experience_opt_in_preference=DEFAULT&ga_hs_enabled=true&ga_search_enabled=true&ga_show_updates_tab=true&go_back_to_discover_feed_from_srp=false&opa_eligibility=0 cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.activity.GoogleAppActivity } in package com.google.android.googlequicksearchbox
+:Sending Touch (ACTION_DOWN): 0:(6.0,197.0)
+:Sending Touch (ACTION_UP): 0:(1.1088948,219.17772)
+:Sending Touch (ACTION_DOWN): 0:(284.0,396.0)
+:Sending Touch (ACTION_UP): 0:(283.46762,387.55453)
+:Sending Touch (ACTION_DOWN): 0:(278.0,219.0)
+:Sending Touch (ACTION_UP): 0:(320.0,359.54636)
+    // Rejecting start of Intent { act=com.android.intent.action.SHOW_BRIGHTNESS_DIALOG cmp=com.android.systemui/.settings.brightness.BrightnessDialog } in package com.android.systemui
+:Sending Touch (ACTION_DOWN): 0:(25.0,105.0)
+:Sending Touch (ACTION_UP): 0:(36.05264,133.06566)
+:Sending Touch (ACTION_DOWN): 0:(27.0,238.0)
+:Sending Touch (ACTION_UP): 0:(40.69249,242.1172)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(256.0,31.0)
+:Sending Touch (ACTION_UP): 0:(265.64764,22.809332)
+// CRASH: com.android.systemui (pid 829)
+// Short Msg: java.lang.RuntimeException
+// Long Msg: java.lang.RuntimeException: Can't create handler inside thread Thread[AsyncTask #6,5,main] that has not called Looper.prepare()
+// Build Label: google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys
+// Build Changelist: 10564458
+// Build Time: 1690400252000
+// java.lang.RuntimeException: Can't create handler inside thread Thread[AsyncTask #6,5,main] that has not called Looper.prepare()
+// 	at android.os.Handler.<init>(Handler.java:227)
+// 	at android.os.Handler.<init>(Handler.java:129)
+// 	at com.android.systemui.assist.AssistManager.<init>(AssistManager.java:160)
+// 	at com.google.android.systemui.assist.AssistManagerGoogle.<init>(AssistManagerGoogle.java:99)
+// 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.newInstance(AssistManagerGoogle_Factory.java:153)
+// 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:118)
+// 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:27)
+// 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+// 	at dagger.internal.DelegateFactory.get(DelegateFactory.java:36)
+// 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+// 	at com.android.systemui.statusbar.phone.StatusBar.lambda$startActivityDismissingKeyguard$20(StatusBar.java:2901)
+// 	at com.android.systemui.statusbar.phone.StatusBar.$r8$lambda$X8-2mOaS5iXfT8zoRY2ChPJ3NNQ(Unknown Source:0)
+// 	at com.android.systemui.statusbar.phone.StatusBar$$ExternalSyntheticLambda27.run(Unknown Source:14)
+// 	at android.os.AsyncTask$SerialExecutor$1.run(AsyncTask.java:305)
+// 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+// 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+// 	at java.lang.Thread.run(Thread.java:920)
+// 
+:Sending Touch (ACTION_DOWN): 0:(224.0,388.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(235.97952,391.35593)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(120.0,203.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(126.937965,192.85988)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(10.0,315.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(16.813992,316.9536)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(107.0,2.0)
+:Sending Touch (ACTION_UP): 0:(161.26018,5.087613)
+:Sending Touch (ACTION_DOWN): 0:(312.0,242.0)
+:Sending Touch (ACTION_UP): 0:(320.0,242.98264)
+:Sending Touch (ACTION_DOWN): 0:(296.0,535.0)
+:Sending Touch (ACTION_UP): 0:(287.7081,550.5621)
+:Sending Touch (ACTION_DOWN): 0:(304.0,437.0)
+:Sending Touch (ACTION_UP): 0:(304.87466,426.3343)
+:Sending Touch (ACTION_DOWN): 0:(294.0,424.0)
+:Sending Touch (ACTION_UP): 0:(245.11833,403.37192)
+:Sending Touch (ACTION_DOWN): 0:(184.0,216.0)
+:Sending Touch (ACTION_UP): 0:(193.80377,213.35802)
+:Sending Touch (ACTION_DOWN): 0:(144.0,156.0)
+:Sending Touch (ACTION_UP): 0:(166.76762,143.06104)
+:Sending Touch (ACTION_DOWN): 0:(24.0,77.0)
+:Sending Touch (ACTION_UP): 0:(26.654549,77.193306)
+:Sending Touch (ACTION_DOWN): 0:(45.0,493.0)
+:Sending Touch (ACTION_UP): 0:(13.525934,473.91934)
+:Sending Touch (ACTION_DOWN): 0:(273.0,466.0)
+:Sending Touch (ACTION_UP): 0:(256.89648,474.87134)
+:Sending Touch (ACTION_DOWN): 0:(98.0,19.0)
+    //[calendar_time:2026-12-21 06:03:53.810  system_uptime:834393]
+    // Sending event #700
+:Sending Touch (ACTION_UP): 0:(96.8914,17.768143)
+:Sending Touch (ACTION_DOWN): 0:(252.0,381.0)
+:Sending Touch (ACTION_UP): 0:(254.08897,381.51978)
+:Sending Touch (ACTION_DOWN): 0:(14.0,23.0)
+:Sending Touch (ACTION_UP): 0:(17.618963,19.274647)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(231.0,459.0)
+:Sending Touch (ACTION_UP): 0:(243.54948,449.31998)
+:Sending Touch (ACTION_DOWN): 0:(259.0,223.0)
+:Sending Touch (ACTION_UP): 0:(271.25345,205.60138)
+:Sending Touch (ACTION_DOWN): 0:(223.0,367.0)
+:Sending Touch (ACTION_UP): 0:(223.1237,354.85205)
+:Sending Touch (ACTION_DOWN): 0:(287.0,365.0)
+:Sending Touch (ACTION_UP): 0:(287.0333,367.10336)
+:Sending Touch (ACTION_DOWN): 0:(310.0,312.0)
+:Sending Touch (ACTION_UP): 0:(300.0055,318.2477)
+:Sending Touch (ACTION_DOWN): 0:(38.0,133.0)
+:Sending Touch (ACTION_UP): 0:(125.24802,84.77833)
+:Sending Touch (ACTION_DOWN): 0:(148.0,386.0)
+:Sending Touch (ACTION_UP): 0:(150.04301,385.4971)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(298.0,210.0)
+:Sending Touch (ACTION_UP): 0:(286.68344,210.1525)
+:Sending Touch (ACTION_DOWN): 0:(133.0,566.0)
+:Sending Touch (ACTION_UP): 0:(120.98133,565.9613)
+:Sending Touch (ACTION_DOWN): 0:(63.0,125.0)
+:Sending Touch (ACTION_UP): 0:(75.23583,82.25498)
+:Sending Touch (ACTION_DOWN): 0:(210.0,609.0)
+:Sending Touch (ACTION_UP): 0:(276.45242,640.0)
+:Sending Touch (ACTION_DOWN): 0:(276.0,569.0)
+:Sending Touch (ACTION_UP): 0:(269.4059,566.07294)
+:Sending Touch (ACTION_DOWN): 0:(33.0,22.0)
+:Sending Touch (ACTION_UP): 0:(19.827278,11.275068)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(138.0,171.0)
+:Sending Touch (ACTION_UP): 0:(152.74612,182.53337)
+:Sending Touch (ACTION_DOWN): 0:(210.0,117.0)
+:Sending Touch (ACTION_UP): 0:(203.08179,106.666695)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/time/1797832243702 cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(256.0,421.0)
+:Sending Touch (ACTION_UP): 0:(267.10077,432.37247)
+:Sending Touch (ACTION_DOWN): 0:(262.0,389.0)
+:Sending Touch (ACTION_UP): 0:(266.64325,392.14752)
+:Sending Touch (ACTION_DOWN): 0:(93.0,101.0)
+:Sending Touch (ACTION_UP): 0:(101.95951,103.680824)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/time/1797832243702 cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(159.0,107.0)
+:Sending Touch (ACTION_UP): 0:(155.69716,106.81717)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/time/1797832243702 cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(182.0,524.0)
+:Sending Touch (ACTION_UP): 0:(190.38814,523.3411)
+:Sending Touch (ACTION_DOWN): 0:(177.0,564.0)
+Events injected: 800
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=19 trackballs=0 flips=0 rotations=0
+## Network stats: elapsed time=40495ms (0ms mobile, 0ms wifi, 40495ms not connected)
+// Monkey finished

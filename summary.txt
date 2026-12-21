@@ -1,0 +1,125 @@
+Build: Gallery X APK from ac6eb0a
+Android 12
+
+Scripted tap-through:
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > Favourite
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > Share
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > Edit
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > More
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > More > Rotate
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > More > Set_as_wallpaper
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open first item
+  ok: viewer > More > Details
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: long press a photo (choose)
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: choose > Select_all
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: choose > Share
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: choose > Favourite
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: choose > Move
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: choose > Stop_choosing
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: open a video
+  (not on screen: Trim)
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: album > Add_photos
+  ok: tap folder Camera (fans out)
+  ok: tap folder Camera again (opens album)
+  ok: album > Back_to_albums
+  ok: sort sheet > Smooth
+  ok: sort sheet > Frosted
+  (not on screen: Full)
+  ok: sort sheet > Name,_A_to_Z
+  ok: sort sheet > Newest_first
+  ok: sort sheet > Largest_first
+  ok: sort sheet > Camera_first,_then_newest
+  ok: sort sheet > Smooth
+  ok: folder menu > Open
+  ok: folder menu > Pin_to_top
+  ok: folder menu > Hide_album
+  ok: folder menu > Lock_album
+  (album Camera not found)
+  (not on screen: Delete)
+  (album Camera not found)
+  ok: open first item
+  (not on screen: Delete)
+App crashes in the scripted tap-through: 0
+Home screen: 15 things to tap
+Random taps (monkey):
+CRASH after: monkey seed 11
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: FATAL EXCEPTION: AsyncTask #6
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: Process: com.android.systemui, PID: 829
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: java.lang.RuntimeException: Can't create handler inside thread Thread[AsyncTask #6,5,main] that has not called Looper.prepare()
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at android.os.Handler.<init>(Handler.java:227)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at android.os.Handler.<init>(Handler.java:129)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.android.systemui.assist.AssistManager.<init>(AssistManager.java:160)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle.<init>(AssistManagerGoogle.java:99)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.newInstance(AssistManagerGoogle_Factory.java:153)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:118)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:27)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at dagger.internal.DelegateFactory.get(DelegateFactory.java:36)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar.lambda$startActivityDismissingKeyguard$20(StatusBar.java:2901)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar.$r8$lambda$X8-2mOaS5iXfT8zoRY2ChPJ3NNQ(Unknown Source:0)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar$$ExternalSyntheticLambda27.run(Unknown Source:14)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at android.os.AsyncTask$SerialExecutor$1.run(AsyncTask.java:305)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+    12-21 06:03:50.656   829 13709 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:920)
+CRASH after: monkey seed 33
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: FATAL EXCEPTION: AsyncTask #3
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: Process: com.android.systemui, PID: 13727
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: java.lang.RuntimeException: Can't create handler inside thread Thread[AsyncTask #3,5,main] that has not called Looper.prepare()
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at android.os.Handler.<init>(Handler.java:227)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at android.os.Handler.<init>(Handler.java:129)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.android.systemui.assist.AssistManager.<init>(AssistManager.java:160)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle.<init>(AssistManagerGoogle.java:99)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.newInstance(AssistManagerGoogle_Factory.java:153)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:118)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.google.android.systemui.assist.AssistManagerGoogle_Factory.get(AssistManagerGoogle_Factory.java:27)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at dagger.internal.DelegateFactory.get(DelegateFactory.java:36)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at dagger.internal.DoubleCheck.get(DoubleCheck.java:47)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar.lambda$startActivityDismissingKeyguard$20(StatusBar.java:2901)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar.$r8$lambda$X8-2mOaS5iXfT8zoRY2ChPJ3NNQ(Unknown Source:0)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at com.android.systemui.statusbar.phone.StatusBar$$ExternalSyntheticLambda27.run(Unknown Source:14)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at android.os.AsyncTask$SerialExecutor$1.run(AsyncTask.java:305)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+    12-21 06:05:00.652 13727 14238 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:920)
+Gallery X crashes in the whole test: 0
+Crashes seen in total (any app): 2
+done
